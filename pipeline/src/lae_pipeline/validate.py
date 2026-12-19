@@ -38,7 +38,11 @@ def _reject_constant(name: str):
 
 
 def _inside(path: Path, root: Path) -> bool:
-    return path.resolve().is_relative_to(root.resolve())
+    try:
+        return path.resolve(strict=False).is_relative_to(root.resolve())
+    except (OSError, RuntimeError):
+        # Unresolvable paths (e.g. symlink loops) are treated as escaping.
+        return False
 
 
 def _load(path: Path, errors: list[str], label: str | None = None, root: Path | None = None):

@@ -283,3 +283,10 @@ def test_core_paths_must_be_regular_files(cli_dist, tmp_path):
     (copy / "NOTICE.md").mkdir()
     _edit_manifest(copy, lambda m: m["files"].pop("NOTICE.md"))
     assert any("NOTICE.md" in e for e in validate_bundle(copy))
+
+
+def test_symlink_loop_reported_not_raised(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    (copy / "loop.json").symlink_to(copy / "loop.json")
+    _edit_manifest(copy, lambda m: m["files"].update({"loop.json": "0" * 64}))
+    assert any("loop.json" in e for e in validate_bundle(copy))
