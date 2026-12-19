@@ -5,7 +5,7 @@ Status: draft for approval
 
 ## 1. Intent
 
-A static, policy-facing web explorer that helps World Bank economists and public sector specialists see **which languages — and therefore which countries and regions — have little digital text data for AI**, and where related languages might share technical approaches. It integrates existing research data (BYOL, FineWeb2, Glottolog, OPUS, EQUATE). It is not a readiness index, a ranking, or a new data repository.
+A static, policy-facing web explorer that helps World Bank economists and public sector specialists see **which languages — and therefore which countries and regions — have little digital text data for AI**, and where related languages might share technical approaches. It integrates existing research data (BYOL, FineWeb2, Glottolog, OPUS, EQUATE, Joshi et al. 2020, NLLB / Meta OMT resource levels, URIEL+, UN census language tables). It is not a readiness index, a ranking, or a new data repository.
 
 Inputs: `Language_AI_Resource_Explorer_Wireframe.html` (navigation and information hierarchy reference; its numbers are fake) and `Language_AI_Resource_Explorer_Claude_Code_Prompt.md` (requirements reference; this document supersedes it where they differ).
 
@@ -18,9 +18,8 @@ Inputs: `Language_AI_Resource_Explorer_Wireframe.html` (navigation and informati
 - Production-grade code with end-to-end and integration tests as the primary safety net.
 
 **Non-goals (MVP)**
-- Country-level "population affected" values (no open, mutually exclusive first-language counts exist — see §4.6).
 - Benchmark-based capability evidence (translation / retrieval / interaction). The UI section exists with an honest empty state.
-- URIEL+ / WALS / Grambank similarity, Hugging Face / ATLAS catalogue counts, NLLB resource levels, Joshi 2020 classes (see §4.7 for why each is deferred).
+- WALS / Grambank feature browsing, Hugging Face / ATLAS catalogue counts (see §4.7).
 - Historical time series. The bundle and tables carry release metadata so history can accumulate from now on.
 
 **Anti-goals** — the product fails if it:
@@ -48,7 +47,13 @@ Inputs: `Language_AI_Resource_Explorer_Wireframe.html` (navigation and informati
 | BYOL language digital presence | `microsoft/byol/data/language_digital_presence.csv` (pinned commit) | MIT | commit SHA recorded at fetch | Global speaker estimates, English corpus size, BYOL k-means cluster (reference only) |
 | World Bank country API | `api.worldbank.org/v2/country?format=json` | CC BY 4.0 | retrieval date = region version | Country names, ISO2/ISO3, WB region |
 | OPUS API | `opus.nlpl.eu/opusapi/?source=xx&target=en&version=latest` (one request per language) | Metadata freely available; corpora licences vary (we publish counts only) | retrieval date | English-paired raw alignment pairs per corpus |
-| EQUATE | **Manual**: CSV downloaded by the user from equate-index.ai into `data/manual/equate/` (site returns 503 to scripts) | To be confirmed by user before publication | file checksum + user-supplied version | AI Resources sub-index and its underlying measures only |
+| EQUATE | **Manual**: CSV downloaded by the user from equate-index.ai into `data/manual/equate/` (site returns 503 to scripts and to fetchers) | CC BY-SA 4.0 per the paper (arXiv 2602.12018) and secondary summaries; site terms page unreachable — user confirms on the download page | file checksum + user-supplied version | AI Resources sub-index and its underlying measures only (language-level per the paper) |
+| Joshi et al. 2020 taxonomy | `lang2tax.txt` (name,class 0–5; 2,485 rows). Pinned copy in `microsoft/Vibhasha` (MIT); original at microsoft.github.io/linguisticdiversity | MIT (copy); cite ACL 2020 paper | commit SHA | Historical class, reference only |
+| NLLB 2022 resource level | Table 1 of arXiv 2207.04672 (PDF only; no LaTeX source). One-time extraction script (`pdftotext -layout`) → committed CSV `data/reference/nllb_2022_table1.csv` with provenance; verified 204 rows (54 High / 150 Low) | Paper CC BY-SA 4.0 (facts from published table) | arXiv v3 PDF sha256 | High/Low (<1M parallel sentences) |
+| Meta OMT resource level | `facebookresearch/bouquet` `src/bouquet_eval/metaeval/resource_levels.py` (`LANG2RESOURCELEVEL`, 617 language_script codes, 5 levels on primary parallel-sentence counts: zero <1k, very low <40k, low <1M, mid <50M, high ≥50M) | MIT | commit SHA | Current parallel-data level, successor to NLLB definition |
+| URIEL+ | PyPI `urielplus` 1.3.3 / `LeeLanguageLab/URIELPlus` (bundled feature databases + `uriel_glottocode_map.csv`) | CC BY-SA 4.0 | package version | Typological / genetic / geographic distances, feature coverage |
+| Glottolog alternate names | Glottolog CLDF `cldf/names.csv` | CC BY 4.0 | v5.4 | Name matching for Joshi and UN census language labels |
+| UN Demographic Yearbook, table 27 "Population by language, sex and urban/rural residence" | UNdata `data.un.org` POP datamart, 43,861 records. **Download handler returns 404 to scripts**; user downloads the CSV once into `data/manual/undata_pop_language/` (browser export). | UNdata terms: free to copy and redistribute with citation | file checksum + UNdata "source year" per record | Census counts of population by language per country and year |
 
 **Key verified fact:** BYOL `corpus_size` equals FineWeb2 words (sum over all non-`_removed` subsets and both splits, across scripts) exactly for all 1,502 overlapping languages; BYOL adds English (FineWeb, not FineWeb2). FineWeb2 also covers ~310 languages BYOL omits (e.g. Hausa). BYOL's cluster labels are k-means and do not match the published thresholds exactly (e.g. Latgalian at 5.31M words is in cluster 0).
 
@@ -84,28 +89,34 @@ BYOL thresholds applied to FineWeb2 words (English: BYOL `corpus_size`):
 
 1. **Languages in scope** — count, with Unknown count.
 2. **Low-resource share** — (Very low + Low) / languages with a known tier; denominator and Unknown count always visible.
-3. **Population affected** — card present, value "Not available", with the reason (§4.6).
+3. **Population whose census language is low-resource** — per country, from UN DYB table 27 (§4.6). Shown only where the country's tabulation passes the mutual-exclusivity check; reported with census year, coverage of matched population, and "as reported by the national census; language definitions vary by country". Never summed across countries with different years into a "global" figure; regional value shown only as "N of M countries have usable census data" plus the per-country list.
 4. **Speakers** (scatter x-axis, profile) — BYOL global speaker estimate, labelled "global estimate compiled by BYOL; original source not specified; not a country count". Never summed across countries or languages.
 5. **Parallel data with English** — OPUS raw alignment pairs summed across latest-version corpora, labelled "raw, overlapping, not unique sentence pairs"; per-corpus breakdown in details.
 6. **EQUATE AI Resources** — sub-index and underlying measures at whatever level the CSV provides (country or language, to be confirmed on receipt); no overall EQUATE score.
-7. **Related languages** — languages sharing the deepest Glottolog classification node, with their tiers; labelled "candidates for investigation, not validated transfer recommendations".
+7. **Related languages** — top candidates by URIEL+ distance (genetic, syntactic, phonological, featural, geographic shown separately, with feature coverage), plus Glottolog genealogy (shared deepest classification node). Each with its tier. Labelled "candidates for investigation, not validated transfer recommendations". Pairwise data is precomputed as top-k per language (k=10 per metric) in the per-language detail file; no full matrix is shipped.
+9. **Historical and parallel-data reference classes** — Joshi 2020 class (0–5), NLLB 2022 High/Low, Meta OMT level; shown side by side in technical details with explicit "different methods and dates; not comparable to BYOL tiers". Available as optional filters in advanced controls.
 8. **AI capability evidence** — three plain-language rows (translation both directions; finding information in local-language documents; interacting in the language), each "No evaluation evidence in this release".
 
 Regional and multi-country aggregates count **distinct** languages.
 
-### 4.6 Why population affected is unavailable
+### 4.6 Population indicator (UN census language tables)
 
-No openly licensed, programmatically accessible dataset provides mutually exclusive first-language counts by country with matched denominators. Glottolog country associations do not imply speaker numbers; BYOL speakers are global. Census-based sources can be added later per country as a separate adapter; the card and data model already support it.
+UN DYB table 27 reports national census counts by language (e.g. Cambodia 2019: Total 15,552,211; Khmer 14,890,322; Chaam 275,217; "Not stated" 2,937; "Other" 7,413). Method:
+
+1. Take, per country, the most recent census year with a "Both Sexes / Total area" tabulation.
+2. **Mutual-exclusivity check:** sum of language categories (incl. Not stated / Other) must equal the Total within ±1%. Tabulations that fail (e.g. "languages spoken" with multiple responses) are excluded with reason `not_mutually_exclusive`.
+3. Map census language labels to Glottocodes using Glottolog names + alternate names, scoped to languages Glottolog associates with that country; ambiguous or unmatched labels go to the QA report; a committed, reviewed override file `data/reference/census_language_crosswalk.csv` resolves recurring labels (e.g. local spellings like "Chaaraay" → Jarai). Aggregate labels ("Other", "Not stated", "Chinese" when a macrolanguage) remain unmatched.
+4. Indicator = population whose census language is Very low or Low ÷ (Total − Not stated). Report alongside: matched-population coverage (% of Total mapped to a classified language), Unknown-tier population, unmatched population, census year, and the national definition when UNdata provides it.
+5. If coverage < 80% the value is shown as "partial" with the coverage figure; it is never presented as definitive national prevalence.
+
+Limitations stated in the UI: census language concepts vary (mother tongue, home language, ethnicity-linked language); years vary (often 10+ years old); not all countries tabulate language.
 
 ### 4.7 Deferred sources and why
 
 | Source | Blocker |
 |---|---|
-| Joshi et al. 2020 | Only a name-keyed text file (`lang2tax.txt`) with no stated licence; name matching is unreliable |
 | Hugging Face / ATLAS | No count endpoint; would require paginating the full catalogue; counts are availability proxies of limited policy value |
-| URIEL+ / lang2vec | Feasible later; MVP uses sourced Glottolog genealogy for related languages |
-| NLLB resource levels | Requires per-language bitext statistics comparable to the paper's; not published per language in usable form |
-| Country L1 population | §4.6 |
+| WALS / Grambank direct | Covered indirectly through URIEL+ (which integrates Grambank); direct feature browsing is not an MVP need |
 
 ### 4.8 Curated tables
 
@@ -115,7 +126,9 @@ Written as Parquet locally; as Delta tables in Unity Catalog when run on Databri
 - `languages(language_key, glottocode, iso639_3, name, family_key, family_name, classification_path, macroarea, aes_status, in_scope, scope_exclusion_reason)`
 - `countries(country_key=iso3, iso2, name, wb_region_code, wb_region_name, region_version)`
 - `country_languages(country_key, language_key, association_type='glottolog', source_id)`
-- `indicator_observations(language_key, indicator_id, value, unit, observed_at, source_id, release_id, missing_reason, method_version)` — long format for all language-level indicators (fineweb2_words, byol_speakers, byol_cluster, opus_en_pairs_raw, …).
+- `indicator_observations(language_key, indicator_id, value, unit, observed_at, source_id, release_id, missing_reason, method_version)` — long format for all language-level indicators (fineweb2_words, byol_speakers, byol_cluster, opus_en_pairs_raw, joshi_class, nllb2022_level, omt_level, equate_*, …).
+- `census_language_population(country_key, census_year, census_label, language_key [nullable], population, match_method, source_id)` and `country_population_indicator(country_key, census_year, total, not_stated, low_or_very_low, unknown_tier, unmatched, coverage, status, release_id)`
+- `language_similarity(source_key, target_key, metric, distance, feature_coverage, source_id)` — top-k per metric only.
 - `language_classification(language_key, tier, basis_indicator, method_version, release_id)`
 - `country_aggregates` / `region_aggregates(…, languages_total, languages_known, languages_low_or_very_low, languages_unknown, release_id)`
 - `qa_issues(release_id, source_id, identifier, issue_type, detail)`
@@ -207,10 +220,15 @@ language-ai-explorer/
 - Default universe excludes extinct languages and Glottolog pseudo-families; counts disclosed.
 - Macrolanguage ISO codes are reported, not mapped to an individual language.
 - OPUS restricted to English-paired counts for MVP.
-- Related languages from Glottolog genealogy, not URIEL+.
-- Joshi, HF/ATLAS, NLLB, URIEL+ deferred (§4.7).
+- Related languages: URIEL+ distances (per metric, with coverage) plus Glottolog genealogy; top-10 per metric precomputed.
+- NLLB: both the 2022 paper's High/Low (extracted once from the PDF into a committed reference CSV) and Meta's current OMT 5-level classification (machine-readable, MIT).
+- Joshi: name-matched against Glottolog names; ambiguous names (same name, several Glottocodes) left unmatched rather than guessed.
+- Population indicator: UN DYB census tables with the mutual-exclusivity check and coverage threshold (§4.6).
+- HF/ATLAS deferred (§4.7).
 
 ## 12. Open items requiring the user
 
-1. The EQUATE CSV file and confirmation that its terms permit redistribution in an internal Posit app. Until confirmed, the adapter runs but `redistributable=false` keeps EQUATE out of the bundle.
-2. MEGA catalog/schema/volume names and the Posit content GUID — needed only at deploy time; all are parameters.
+1. The EQUATE CSV file and confirmation of the licence shown on its download page (paper states CC BY-SA 4.0). Until confirmed, the adapter runs but `redistributable=false` keeps EQUATE out of the bundle.
+2. The UN DYB table 27 CSV, exported from https://data.un.org/Data.aspx?d=POP&f=tableCode%3a27 (Download → CSV), placed in `data/manual/undata_pop_language/`.
+3. Share-alike: URIEL+, EQUATE and the NLLB paper are CC BY-SA 4.0; derived data published from them carries CC BY-SA attribution in the bundle's notices.
+4. MEGA catalog/schema/volume names and the Posit content GUID — needed only at deploy time; all are parameters.
