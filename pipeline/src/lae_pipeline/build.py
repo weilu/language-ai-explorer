@@ -110,7 +110,8 @@ def _registry(cfg: PipelineConfig) -> list[SourceRegistryEntry]:
         "omt": ([omt.FILE.path(cfg.raw_dir, cfg.omt_commit)], cfg.omt_commit),
         "opus": ([opus_dir / "languages.json", *(opus_dir / "pairs").glob("*.json")], cfg.snapshot_date),
         "urielplus": ([], metadata.version("urielplus")),
-        "undata_pop_language": ([cfg.census_path], cfg.undata_snapshot),
+        # The reviewed crosswalk changes census results, so it is part of the input.
+        "undata_pop_language": ([cfg.census_path, cfg.crosswalk_path], cfg.undata_snapshot),
     }
     return [
         SourceRegistryEntry(source_id, info.name, info.url, info.license, info.redistributable, version,
@@ -179,10 +180,10 @@ def build(cfg: PipelineConfig) -> BuildResult:
         "country_languages": _frame(links),
         "indicator_observations": _observation_frame(observations),
         "language_classification": _frame(classified.classifications),
-        "country_aggregates": _frame(a for a in aggregates if a.geo_type == "country"),
-        "region_aggregates": _frame(a for a in aggregates if a.geo_type == "region"),
-        "country_population_indicator": _frame(population),
-        "census_language_population": _frame(census_rows),
+        "country_aggregates": _frame(a for a in aggregates if a.geo_type == "country").assign(release_id=rid),
+        "region_aggregates": _frame(a for a in aggregates if a.geo_type == "region").assign(release_id=rid),
+        "country_population_indicator": _frame(population).assign(release_id=rid),
+        "census_language_population": _frame(census_rows).assign(source_id=undata.SOURCE_ID),
         "language_similarity": _frame(similarity),
         "language_relatives": _frame(relatives),
         "opus_corpora": _frame(OpusCorpusRow(key, c.corpus, c.version, c.alignment_pairs, c.source_tokens,
