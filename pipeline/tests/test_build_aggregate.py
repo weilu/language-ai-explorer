@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from lae_pipeline.aggregate import aggregate_geographies
-from lae_pipeline.build import TABLES, _observation_frame, _registry, build
+from lae_pipeline.build import TABLES, BuildResult, _observation_frame, _registry, build
 from lae_pipeline.models import ClassificationRecord, CountryLanguageRecord, CountryRecord, IndicatorObservation
 
 
@@ -138,3 +138,11 @@ def test_observation_value_columns_have_stable_types():
     from_missing = _observation_frame([IndicatorObservation("a", "x", None, "u", None, "s", "r", "no_observation", "m")])
     for df in (from_numeric, from_missing):
         assert str(df["value_text"].dtype) == "string" and str(df["value_num"].dtype) == "float64"
+
+
+def test_load_recovers_interrupted_promotion(fixture_config, tmp_path):
+    cfg = dataclasses.replace(fixture_config, curated_dir=tmp_path / "curated")
+    first = build(cfg)
+    release_dir = first.tables["qa_issues"].parent
+    release_dir.rename(release_dir.with_name(release_dir.name + ".previous"))
+    assert BuildResult.load(cfg).qa_count == first.qa_count

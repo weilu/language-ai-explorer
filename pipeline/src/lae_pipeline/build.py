@@ -56,6 +56,7 @@ class BuildResult:
     def load(cls, cfg: PipelineConfig) -> BuildResult:
         """The result of an earlier `lae build` for cfg.release_id, read back from
         the curated directory so build and export can run as separate steps."""
+        recover_dir(cfg.curated_dir / cfg.release_id)
         tables = {name: cfg.curated_dir / cfg.release_id / f"{name}.parquet" for name in TABLES}
         missing = [name for name, path in tables.items() if not path.exists()]
         if missing:

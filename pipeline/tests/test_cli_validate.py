@@ -215,3 +215,33 @@ def test_symlink_escaping_bundle_rejected(cli_dist, tmp_path):
     (copy / "link.json").symlink_to(outside)
     _edit_manifest(copy, lambda m: m["files"].update({"link.json": hashlib.sha256(b"{}").hexdigest()}))
     assert any("link.json" in e for e in validate_bundle(copy))
+
+
+def test_invalid_keys_never_read_outside_bundle(cli_dist, tmp_path, monkeypatch):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    (copy.parent / "outside.json").write_text('{"secret": 1}')
+    languages = json.loads((copy / "languages.json").read_text())
+    languages[0]["key"] = "../../outside"
+    _rewrite(copy, "languages.json", json.dumps(languages))
+    read = []
+    real = type(copy).read_text
+    monkeypatch.setattr(type(copy), "read_text", lambda self, *a, **k: (read.append(self.resolve()), real(self, *a, **k))[1])
+    validate_bundle(copy)
+    assert all(p.is_relative_to(copy.resolve()) for p in read)
+
+
+def test_core_symlink_not_parsed(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    outside = copy.parent / "regions.json"
+    outside.write_text((copy / "regions.json").read_text())
+    (copy / "regions.json").unlink()
+    (copy / "regions.json").symlink_to(outside)
+    assert any("regions.json" in e and "outside" in e for e in validate_bundle(copy))
+
+
+def test_non_standard_json_constants_rejected(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    text = (copy / "languages.json").read_text().replace('"words":null', '"words":NaN', 1)
+    assert "NaN" in text
+    _rewrite(copy, "languages.json", text)
+    assert any("languages.json" in e for e in validate_bundle(copy))
