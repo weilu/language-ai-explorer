@@ -30,11 +30,42 @@ from lae_pipeline.sources.nllb import load_nllb_2022
 from lae_pipeline.sources.urielplus_source import load_feature_matrices
 
 
+TABLES = (
+    "source_registry", "languages", "countries", "country_languages", "indicator_observations",
+    "language_classification", "country_aggregates", "region_aggregates", "country_population_indicator",
+    "census_language_population", "language_similarity", "language_relatives", "opus_corpora",
+    "fineweb2_scripts", "qa_issues",
+)
+
+
+RELEASE_INFO = "_release.json"
+
+
+class ModeMismatchError(ValueError):
+    pass
+
+
 @dataclass(frozen=True)
 class BuildResult:
     release_id: str
     tables: dict[str, Path]
     qa_count: int
+    mode: str = "production"
+
+    @classmethod
+    def load(cls, cfg: PipelineConfig) -> BuildResult:
+        """The result of an earlier `lae build` for cfg.release_id, read back from
+        the curated directory so build and export can run as separate steps."""
+        recover_dir(cfg.curated_dir / cfg.release_id)
+        tables = {name: cfg.curated_dir / cfg.release_id / f"{name}.parquet" for name in TABLES}
+        missing = [name for name, path in tables.items() if not path.exists()]
+        if missing:
+            raise FileNotFoundError(f"release {cfg.release_id}: run `lae build` first (missing {missing})")
+        info = cfg.curated_dir / cfg.release_id / RELEASE_INFO
+        if not info.exists():
+            raise FileNotFoundError(f"release {cfg.release_id}: {RELEASE_INFO} missing; rebuild with `lae build`")
+        mode = json.loads(info.read_text())["mode"]
+        return cls(cfg.release_id, tables, len(pd.read_parquet(tables["qa_issues"])), mode)
 
 
 @dataclass(frozen=True)
@@ -177,6 +208,8 @@ def build(cfg: PipelineConfig) -> BuildResult:
                                    for script, words in lang.by_script.items()),
         "qa_issues": _frame(qa),
     }
+    if set(frames) != set(TABLES):
+        raise RuntimeError(f"build produced {sorted(frames)}, expected {sorted(TABLES)}")
     final = cfg.curated_dir / rid
     # Tables are written to a staging directory and swapped in together, so a
     # failed rebuild never leaves a release with a mix of old and new tables.
@@ -186,6 +219,8 @@ def build(cfg: PipelineConfig) -> BuildResult:
     staging.mkdir(parents=True)
     for name, df in frames.items():
         df.to_parquet(staging / f"{name}.parquet", index=False)
+    # The mode travels with the curated release so a later export can't relabel it.
+    (staging / RELEASE_INFO).write_text(json.dumps({"release_id": rid, "mode": cfg.mode}))
     # Export history accumulates across rebuilds of the same release, including
     # one whose last promotion was interrupted.
     recover_dir(final)
@@ -193,4 +228,4 @@ def build(cfg: PipelineConfig) -> BuildResult:
     if history.exists():
         shutil.copy2(history, staging / history.name)
     replace_dir(staging, final)
-    return BuildResult(rid, {name: final / f"{name}.parquet" for name in frames}, len(qa))
+    return BuildResult(rid, {name: final / f"{name}.parquet" for name in frames}, len(qa), cfg.mode)
