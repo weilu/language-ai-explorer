@@ -1,0 +1,26 @@
+# Fetched source data (re-derivable by the pipeline's `fetch` step)
+data/raw/*
+!data/raw/undata_pop_language/
+
+# Intermediate page cache from the one-time UN scrape; only the
+# finalized CSV + _fetch.json are committed, not the 878 page fragments.
+data/raw/undata_pop_language/*/_pages/
+
+# User-supplied manual downloads (EQUATE CSV etc.) are not committed;
+# see data/manual/README.md for what belongs in each subdirectory.
+data/manual/*
+!data/manual/README.md
+
+# Build artifacts
+dist/
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Local tooling
+.DS_Store
+.env
+*.egg-info/

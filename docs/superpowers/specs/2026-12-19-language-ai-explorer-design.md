@@ -1,7 +1,7 @@
 # Language AI Resource Explorer — MVP design
 
 Date: 2026-12-19
-Status: draft for approval
+Status: approved by user 2026-12-19; implementation in progress
 
 ## 1. Intent
 
@@ -53,7 +53,16 @@ Inputs: `Language_AI_Resource_Explorer_Wireframe.html` (navigation and informati
 | Meta OMT resource level | `facebookresearch/bouquet` `src/bouquet_eval/metaeval/resource_levels.py` (`LANG2RESOURCELEVEL`, 617 language_script codes, 5 levels on primary parallel-sentence counts: zero <1k, very low <40k, low <1M, mid <50M, high ≥50M) | MIT | commit SHA | Current parallel-data level, successor to NLLB definition |
 | URIEL+ | PyPI `urielplus` 1.3.3 / `LeeLanguageLab/URIELPlus` (bundled feature databases + `uriel_glottocode_map.csv`) | CC BY-SA 4.0 | package version | Typological / genetic / geographic distances, feature coverage |
 | Glottolog alternate names | Glottolog CLDF `cldf/names.csv` | CC BY 4.0 | v5.4 | Name matching for Joshi and UN census language labels |
-| UN Demographic Yearbook, table 27 "Population by language, sex and urban/rural residence" | UNdata `data.un.org` POP datamart, 43,861 records. **Download handler returns 404 to scripts**; user downloads the CSV once into `data/manual/undata_pop_language/` (browser export). | UNdata terms: free to copy and redistribute with citation | file checksum + UNdata "source year" per record | Census counts of population by language per country and year |
+| UN Demographic Yearbook, table 27 "Population by language, sex and urban/rural residence" | UNdata `data.un.org` POP datamart, 43,861 records. **The site's own CSV download handler (`Handlers/DownloadHandler.ashx`) and paging handler (`Handlers/DataHandler.ashx`) both return HTTP 404** — broken on the UN's side, not fixable from the client. **One-time exception for this MVP only:** fetched by paging the public `Data.aspx?d=POP&f=tableCode:27&v=N` HTML table (878 pages × 50 rows, ~1 req/sec, with footnotes), done once on 2026-12-19 and committed as a frozen raw snapshot with full provenance. See §4.1.1. | UNdata terms: free to copy and redistribute with citation | one-time scrape date + UNdata "source year" per record | Census counts of population by language per country and year |
+
+#### 4.1.1 UN census data: one-time scrape, TODO programmatic pipeline
+
+Decision (user-approved 2026-12-19): scrape table 27 once now, by paging the public HTML table, rather than wait on the UN or build scraping into the recurring pipeline.
+
+- `scripts/one_time/scrape_undata_table27.py` — a standalone, clearly-labelled one-off script, **not** part of `lae fetch`. It pages `Data.aspx?d=POP&f=tableCode:27&v=N` for N = 1..878 at ~1 request/second with a descriptive User-Agent, parses rows and per-row footnote markers, resolves footnote text, and asserts the final row count equals the site-reported total (43,861).
+- Output committed as a frozen raw snapshot: `data/raw/undata_pop_language/2026-12-19/population_by_language.csv` + `_fetch.json` (url pattern, page count, scrape timestamps, row count, a note that this bypassed the normal fetch adapter and why, tool version).
+- `lae_pipeline`'s `fetch` step for this source is a stub that raises `NotImplementedError("TODO: UNdata table 27 CSV/paging API is broken (404) as of 2026-12-19; re-check and wire up a programmatic fetch — see data/raw/undata_pop_language/2026-12-19/_fetch.json for the one-time scrape this currently depends on")`. The `build` step reads the frozen 2026-12-19 snapshot directly from `data/raw/` until that TODO is resolved.
+- Tracked as a TODO comment at the stub and in `README.md`'s caveats section so it is visible without reading the spec. When UNdata's download or paging handler starts working again, replace the stub with a real adapter and re-point `build` at its output; the frozen snapshot stays as the historical 2026-12-19 release unless a newer one is fetched.
 
 **Key verified fact:** BYOL `corpus_size` equals FineWeb2 words (sum over all non-`_removed` subsets and both splits, across scripts) exactly for all 1,502 overlapping languages; BYOL adds English (FineWeb, not FineWeb2). FineWeb2 also covers ~310 languages BYOL omits (e.g. Hausa). BYOL's cluster labels are k-means and do not match the published thresholds exactly (e.g. Latgalian at 5.31M words is in cluster 0).
 
@@ -229,6 +238,6 @@ language-ai-explorer/
 ## 12. Open items requiring the user
 
 1. The EQUATE CSV file and confirmation of the licence shown on its download page (paper states CC BY-SA 4.0). Until confirmed, the adapter runs but `redistributable=false` keeps EQUATE out of the bundle.
-2. The UN DYB table 27 CSV, exported from https://data.un.org/Data.aspx?d=POP&f=tableCode%3a27 (Download → CSV), placed in `data/manual/undata_pop_language/`.
+2. ~~The UN DYB table 27 CSV~~ — resolved: UNdata's CSV download is broken (404) regardless of browser or script, so this was scraped once from the public HTML table on 2026-12-19 instead (§4.1.1) and committed as a frozen snapshot. **TODO carried forward:** re-check UNdata's download/paging handlers periodically and replace the scrape with a real `fetch` adapter once they work; the pipeline stub raises `NotImplementedError` to keep this visible.
 3. Share-alike: URIEL+, EQUATE and the NLLB paper are CC BY-SA 4.0; derived data published from them carries CC BY-SA attribution in the bundle's notices.
 4. MEGA catalog/schema/volume names and the Posit content GUID — needed only at deploy time; all are parameters.
