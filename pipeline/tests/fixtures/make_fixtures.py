@@ -1,0 +1,114 @@
+"""Regenerate test fixtures by slicing the real raw source files.
+
+Fixtures are real values, never invented: each `slice_<source>` reads the full
+raw files produced by `lae fetch` and keeps only the rows for the fixture
+world below, so tests exercise the same shapes and quirks as production data.
+
+    uv run python tests/fixtures/make_fixtures.py --source glottolog --raw ../data/raw
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from pathlib import Path
+
+FIXTURES_DIR = Path(__file__).parent
+
+FIXTURE_GLOTTOCODES = (
+    "cent1989",  # Khmer
+    "west2650",  # Western Cham
+    "viet1252",  # Vietnamese
+    "muon1246",  # Muong: Vietic sibling of Vietnamese, for the relatives ranking
+    "khmu1256",  # Khmu: URIEL+ reference pair with Vietnamese
+    "laoo1244",  # Lao
+    "thai1261",  # Thai
+    "haus1257",  # Hausa: FineWeb2 but no BYOL speakers
+    "yoru1245",  # Yoruba
+    "nucl1417",  # Igbo
+    "swah1253",  # Swahili (individual language swh)
+    "stan1293",  # English: corpus size from BYOL, many countries
+    "stan1288",  # Spanish
+    "nige1257",  # Nigerian Pidgin: category Pidgin must stay in scope
+    "krio1253",  # Krio
+    "mend1266",  # Mende
+    "timn1235",  # Temne
+    "finn1318",  # Finnish
+    "amha1245",  # Amharic
+    "nyan1308",  # Chichewa
+    "kiny1244",  # Kinyarwanda
+)
+
+# Glottolog categories / AES values for which the first matching language-level
+# row is added, so scope exclusion is exercised on real rows.
+EDGE_CATEGORIES = ("Sign_Language", "Bookkeeping")
+EDGE_AES_EXTINCT = "6"
+
+GLOTTOLOG_VALUE_PARAMS = {"category", "aes", "classification"}
+
+
+def _read(path: Path) -> list[dict[str, str]]:
+    with path.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def _write(path: Path, rows: list[dict[str, str]], fieldnames: list[str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def glottolog_selection(languages: list[dict], values: list[dict]) -> set[str]:
+    """Fixture world plus one real row per edge case and one in-scope isolate."""
+    selected = set(FIXTURE_GLOTTOCODES)
+    lang_level = [r for r in languages if r["Level"] == "language"]
+    category = {v["Language_ID"]: v["Value"] for v in values if v["Parameter_ID"] == "category"}
+    aes = {v["Language_ID"]: v["Value"] for v in values if v["Parameter_ID"] == "aes"}
+    for wanted in EDGE_CATEGORIES:
+        selected.add(next(r["ID"] for r in lang_level if category.get(r["ID"]) == wanted))
+    selected.add(next(r["ID"] for r in lang_level if aes.get(r["ID"]) == EDGE_AES_EXTINCT
+                      and r["ID"] not in category))
+    selected.add(next(r["ID"] for r in lang_level if not r["Family_ID"]
+                      and category.get(r["ID"]) is None and aes.get(r["ID"]) != EDGE_AES_EXTINCT))
+    return selected
+
+
+def slice_glottolog(raw: Path, release: str = "v5.4") -> None:
+    src = raw / "glottolog" / release
+    dest = FIXTURES_DIR / "glottolog" / release
+    languages = _read(src / "languages.csv")
+    values = _read(src / "values.csv")
+    names = _read(src / "names.csv")
+
+    selected = glottolog_selection(languages, values)
+    by_id = {r["ID"]: r for r in languages}
+    classification = {v["Language_ID"]: v["Value"].split("/") for v in values
+                      if v["Parameter_ID"] == "classification" and v["Value"]}
+    # Ancestors are kept so family-name lookup and the relatives ranking see
+    # the same tree nodes production does.
+    ancestors = {a for gc in selected for a in classification.get(gc, [])}
+    keep = selected | ancestors
+
+    _write(dest / "languages.csv", [by_id[i] for i in sorted(keep) if i in by_id],
+           list(languages[0].keys()))
+    _write(dest / "values.csv",
+           [v for v in values if v["Language_ID"] in keep and v["Parameter_ID"] in GLOTTOLOG_VALUE_PARAMS],
+           list(values[0].keys()))
+    _write(dest / "names.csv", [n for n in names if n["Language_ID"] in selected],
+           list(names[0].keys()))
+
+
+SLICERS = {"glottolog": slice_glottolog}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", choices=sorted(SLICERS), required=True)
+    parser.add_argument("--raw", type=Path, required=True, help="directory produced by `lae fetch`")
+    args = parser.parse_args()
+    SLICERS[args.source](args.raw)
+
+
+if __name__ == "__main__":
+    main()
