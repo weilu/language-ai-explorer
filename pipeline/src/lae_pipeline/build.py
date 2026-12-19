@@ -28,11 +28,29 @@ from lae_pipeline.sources.nllb import load_nllb_2022
 from lae_pipeline.sources.urielplus_source import load_feature_matrices
 
 
+TABLES = (
+    "source_registry", "languages", "countries", "country_languages", "indicator_observations",
+    "language_classification", "country_aggregates", "region_aggregates", "country_population_indicator",
+    "census_language_population", "language_similarity", "language_relatives", "opus_corpora",
+    "fineweb2_scripts", "qa_issues",
+)
+
+
 @dataclass(frozen=True)
 class BuildResult:
     release_id: str
     tables: dict[str, Path]
     qa_count: int
+
+    @classmethod
+    def load(cls, cfg: PipelineConfig) -> BuildResult:
+        """The result of an earlier `lae build` for cfg.release_id, read back from
+        the curated directory so build and export can run as separate steps."""
+        tables = {name: cfg.curated_dir / cfg.release_id / f"{name}.parquet" for name in TABLES}
+        missing = [name for name, path in tables.items() if not path.exists()]
+        if missing:
+            raise FileNotFoundError(f"release {cfg.release_id}: run `lae build` first (missing {missing})")
+        return cls(cfg.release_id, tables, len(pd.read_parquet(tables["qa_issues"])))
 
 
 @dataclass(frozen=True)
@@ -159,6 +177,8 @@ def build(cfg: PipelineConfig) -> BuildResult:
                                    for script, words in lang.by_script.items()),
         "qa_issues": _frame(qa),
     }
+    if set(frames) != set(TABLES):
+        raise RuntimeError(f"build produced {sorted(frames)}, expected {sorted(TABLES)}")
     out = cfg.curated_dir / rid
     out.mkdir(parents=True, exist_ok=True)
     paths = {}

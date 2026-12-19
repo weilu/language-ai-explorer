@@ -1,12 +1,9 @@
 import pandas as pd
 
 from lae_pipeline.aggregate import aggregate_geographies
+from lae_pipeline.build import TABLES
 from lae_pipeline.models import ClassificationRecord, CountryLanguageRecord, CountryRecord
 
-TABLES = ("source_registry", "languages", "countries", "country_languages", "indicator_observations",
-          "language_classification", "country_aggregates", "region_aggregates",
-          "country_population_indicator", "census_language_population", "language_similarity",
-          "language_relatives", "opus_corpora", "fineweb2_scripts", "qa_issues")
 
 
 def country(key, region):
