@@ -33,7 +33,7 @@ EXCLUSIVITY_TOLERANCE = 1.01
 MIN_COVERAGE = 0.80
 
 Status = Literal["available", "partial", "not_mutually_exclusive", "combined_categories", "not_person_count",
-                 "subgroup_only"]
+                 "subgroup_only", "inconsistent_counts"]
 
 
 @dataclass(frozen=True)
@@ -156,12 +156,18 @@ def compute_population_indicators(
                 unmatched += row.value
 
         denominator = total - not_stated
+        stated = classified + unknown + unmatched
         # People in no listed category (a tabulation summing below its total)
         # are unmatched too.
         unmatched += max(total - int(categories["value"].sum()), 0)
-        coverage = classified / denominator if denominator else None
+        if denominator <= 0 or stated > EXCLUSIVITY_TOLERANCE * denominator:
+            indicators.append(CountryPopulationIndicator(
+                country, year, total, not_stated, low, unknown, unmatched, None, None, "inconsistent_counts",
+                footnotes))
+            continue
+        # Within the tolerance an excess is rounding noise; cap at 100%.
+        coverage = min(classified / denominator, 1.0)
         indicators.append(CountryPopulationIndicator(
-            country, year, total, not_stated, low, unknown, unmatched, coverage,
-            low / denominator if denominator else None,
-            "available" if coverage is not None and coverage >= MIN_COVERAGE else "partial", footnotes))
+            country, year, total, not_stated, low, unknown, unmatched, coverage, min(low / denominator, 1.0),
+            "available" if coverage >= MIN_COVERAGE else "partial", footnotes))
     return indicators, rows, issues
