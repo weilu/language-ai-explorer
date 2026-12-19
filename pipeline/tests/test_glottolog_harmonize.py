@@ -88,3 +88,12 @@ def test_primary_name_colliding_with_other_alternate_is_ambiguous():
     match = index.match("Lao")
     assert (match.glottocode, match.status) == (None, "ambiguous")
     assert index.match("Lao", restrict_to={"laoo1244"}).status == "exact"
+
+
+def test_language_records_carry_classification_and_aes(languages):
+    langs = by_key(languages)
+    khmer = langs["cent1989"]
+    assert khmer.classification_path[0] == "aust1305"
+    assert khmer.aes_status == "not_endangered"
+    assert langs["cent2045"].aes_status == "extinct"
+    assert langs["bilu1245"].classification_path == ()

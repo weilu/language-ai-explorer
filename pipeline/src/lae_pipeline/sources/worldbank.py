@@ -16,6 +16,7 @@ SOURCE_ID = "worldbank"
 WB_URL = "https://api.worldbank.org/v2/country"
 AGGREGATES = "Aggregates"
 ROW_KEYS = ("id", "iso2Code", "name", "region")
+REGION_KEYS = ("id", "value")
 
 
 def _countries_path(raw_dir: Path, release: str) -> Path:
@@ -39,8 +40,11 @@ def fetch_worldbank_countries(session: requests.Session, cfg: PipelineConfig) ->
 
 def load_worldbank_countries(raw_dir: Path, release: str) -> list[CountryRecord]:
     _, rows = json.loads(_countries_path(raw_dir, release).read_text(encoding="utf-8"))
-    if rows and (missing := set(ROW_KEYS) - set(rows[0])):
-        raise SourceSchemaError(f"{SOURCE_ID}: missing columns {sorted(missing)}")
+    for row in rows:
+        missing = [k for k in ROW_KEYS if k not in row]
+        missing += [f"region.{k}" for k in REGION_KEYS if k not in row.get("region", {})]
+        if missing:
+            raise SourceSchemaError(f"{SOURCE_ID}: missing columns {missing} in row {row.get('id', '?')}")
     return [
         CountryRecord(
             country_key=row["id"],

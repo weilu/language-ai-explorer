@@ -1,11 +1,13 @@
 import json
 
+import pytest
 import requests
 import responses
 
 from lae_pipeline.config import PipelineConfig
 from lae_pipeline.harmonize import build_country_languages
-from lae_pipeline.sources.worldbank import WB_URL, fetch_worldbank_countries
+from lae_pipeline.schema import SourceSchemaError
+from lae_pipeline.sources.worldbank import WB_URL, fetch_worldbank_countries, load_worldbank_countries
 
 RELEASE_ID = "test"
 
@@ -50,3 +52,13 @@ def test_fetch_follows_pages(tmp_path):
     meta, rows = json.loads((tmp_path / "worldbank" / "2026-12-19" / "countries.json").read_text())
     assert [r["id"] for r in rows] == ["AAA", "BBB"]
     assert meta["total"] == 2
+
+
+def test_schema_guard_checks_nested_region_on_every_row(tmp_path):
+    rows = [{"id": "KHM", "iso2Code": "KH", "name": "Cambodia", "region": {"id": "EAS", "value": "East Asia"}},
+            {"id": "LAO", "iso2Code": "LA", "name": "Lao PDR", "region": {"id": "EAS"}}]
+    path = tmp_path / "worldbank" / "r" / "countries.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps([{"pages": 1}, rows]))
+    with pytest.raises(SourceSchemaError, match=r"worldbank.*region\.value"):
+        load_worldbank_countries(tmp_path, "r")
