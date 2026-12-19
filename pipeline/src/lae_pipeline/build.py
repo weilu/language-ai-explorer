@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 from dataclasses import asdict, dataclass, is_dataclass
 from importlib import metadata
 from pathlib import Path
@@ -178,10 +179,20 @@ def build(cfg: PipelineConfig) -> BuildResult:
     }
     if set(frames) != set(TABLES):
         raise RuntimeError(f"build produced {sorted(frames)}, expected {sorted(TABLES)}")
-    out = cfg.curated_dir / rid
-    out.mkdir(parents=True, exist_ok=True)
-    paths = {}
+    final = cfg.curated_dir / rid
+    # Tables are written to a staging directory and swapped in together, so a
+    # failed rebuild never leaves a release with a mix of old and new tables.
+    staging = cfg.curated_dir / f"{rid}.staging"
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True)
     for name, df in frames.items():
-        paths[name] = out / f"{name}.parquet"
-        df.to_parquet(paths[name], index=False)
-    return BuildResult(rid, paths, len(qa))
+        df.to_parquet(staging / f"{name}.parquet", index=False)
+    if final.exists():
+        # Export history accumulates across rebuilds of the same release.
+        history = final / "publication_releases.parquet"
+        if history.exists():
+            shutil.copy2(history, staging / history.name)
+        shutil.rmtree(final)
+    staging.rename(final)
+    return BuildResult(rid, {name: final / f"{name}.parquet" for name in frames}, len(qa))

@@ -3,9 +3,10 @@ import json
 import shutil
 
 import pandas as pd
+import pytest
 
 from lae_pipeline.aggregate import aggregate_geographies
-from lae_pipeline.build import TABLES, _registry
+from lae_pipeline.build import TABLES, _registry, build
 from lae_pipeline.models import ClassificationRecord, CountryLanguageRecord, CountryRecord
 
 
@@ -94,3 +95,28 @@ def test_crosswalk_change_changes_census_fingerprint(fixture_config, tmp_path):
     with (reference / "census_language_crosswalk.csv").open("a") as f:
         f.write("KHM,Phnong,xxxx1234,test,\n")
     assert {e.source_id: e.sha256 for e in _registry(cfg)}["undata_pop_language"] != before
+
+
+def test_failed_rebuild_keeps_previous_tables(fixture_config, tmp_path, monkeypatch):
+    reference = tmp_path / "reference"
+    shutil.copytree(fixture_config.reference_dir, reference)
+    cfg = dataclasses.replace(fixture_config, curated_dir=tmp_path / "curated", reference_dir=reference)
+    first = build(cfg)
+    before = {name: path.read_bytes() for name, path in first.tables.items()}
+    # Different inputs, so a partially overwritten release would differ byte-wise.
+    with (reference / "census_language_crosswalk.csv").open("a") as f:
+        f.write("KHM,Phnong,xxxx1234,test,\n")
+    real = pd.DataFrame.to_parquet
+    calls = {"n": 0}
+
+    def flaky(self, path, *args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 5:
+            raise OSError("disk full")
+        return real(self, path, *args, **kwargs)
+
+    monkeypatch.setattr(pd.DataFrame, "to_parquet", flaky)
+    with pytest.raises(OSError):
+        build(cfg)
+    monkeypatch.undo()
+    assert {name: path.read_bytes() for name, path in first.tables.items()} == before
