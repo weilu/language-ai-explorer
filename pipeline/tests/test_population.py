@@ -145,3 +145,17 @@ def test_language_and_other_is_a_combination(census, glottolog, languages, links
         {"language": "Total", "value": 100}, {"language": "English", "value": 90},
         {"language": "English and Other", "value": 10}])
     assert {i.country_key: i for i in indicators}["IND"].status == "combined_categories"
+
+
+def test_unmatched_labels_reported(result):
+    _, _, qa = result
+    assert ("KHM:Chaaraay", "census_label_unmatched") in {(i.identifier, i.issue_type) for i in qa}
+
+
+def test_unmatched_not_reduced_by_excess_over_total(census, glottolog, languages, links, classified):
+    # Categories may exceed the total by up to 1%; that excess must not hide unmatched people.
+    indicators, _, _ = _run(census, glottolog, languages, links, classified, [
+        {"language": "Total", "value": 200}, {"language": "English", "value": 180},
+        {"language": "Unlisted Tongue", "value": 21}])
+    india = {i.country_key: i for i in indicators}["IND"]
+    assert india.unmatched == 21
