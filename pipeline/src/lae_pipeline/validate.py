@@ -10,7 +10,7 @@ from pathlib import Path
 from lae_pipeline.export import DETAIL_SOURCES, FIELD_SOURCES, SCHEMA_VERSION
 from lae_pipeline.http import sha256
 
-GLOTTOCODE = re.compile(r"^[a-z0-9]{4}\d{4}$")
+GLOTTOCODE = re.compile(r"\A[a-z0-9]{4}[0-9]{4}\Z")
 TIERS = {"very_low", "low", "medium", "high", "unknown"}
 MODES = {"production", "fixture"}
 JSON_ARRAYS = ("languages.json", "countries.json", "regions.json", "sources.json", "qa-summary.json")
@@ -47,16 +47,18 @@ def _load(path: Path, errors: list[str], label: str | None = None):
 def _manifest_errors(manifest: dict, expect_mode: str | None) -> list[str]:
     errors = [f"manifest {key} must be {kind.__name__}" for key, kind in MANIFEST_TYPES.items()
               if not isinstance(manifest.get(key), kind) or (kind is str and not manifest.get(key))]
-    if manifest.get("mode") not in MODES:
+    if not isinstance(manifest.get("mode"), str) or manifest["mode"] not in MODES:
         errors.append(f"manifest mode {manifest.get('mode')!r} not in {sorted(MODES)}")
     if manifest.get("schema_version") != SCHEMA_VERSION:
         errors.append(f"schema_version {manifest.get('schema_version')!r} != {SCHEMA_VERSION!r}")
     if expect_mode and manifest.get("mode") != expect_mode:
         errors.append(f"mode is {manifest.get('mode')!r}, expected {expect_mode!r}")
     if isinstance(manifest.get("sources"), list) and not all(
-            isinstance(s, dict) and "source_id" in s and isinstance(s.get("redistributable"), bool)
+            isinstance(s, dict) and isinstance(s.get("source_id"), str) and s["source_id"]
+            and isinstance(s.get("redistributable"), bool)
             for s in manifest["sources"]):
-        errors.append("manifest sources must list objects with source_id and boolean redistributable")
+        errors.append("manifest sources must list objects with a non-empty string source_id and boolean "
+                      "redistributable")
     return errors
 
 
@@ -131,10 +133,13 @@ def validate_bundle(dist_data: Path, *, expect_mode: str | None = None, floors: 
             errors.append(f"lang/{key}.json must be a JSON object")
         elif isinstance(detail, dict):
             details[key] = detail
+    published = {p.stem for p in (dist_data / "lang").glob("*.json")} if (dist_data / "lang").exists() else set()
+    errors += [f"lang/{key}.json has no languages.json entry" for key in sorted(published - set(keys))]
     errors += _licence_errors(manifest, languages, details)
 
     if floors is not None and manifest["mode"] == "production":
-        countries = arrays.get("countries.json", [])
+        countries = {c["key"] for c in arrays.get("countries.json", [])
+                     if isinstance(c, dict) and isinstance(c.get("key"), str) and c["key"]}
         classified = sum(1 for lang in languages if lang["tier"] != "unknown")
         for label, actual, minimum in (("languages", len(languages), floors.languages),
                                        ("classified languages", classified, floors.classified),

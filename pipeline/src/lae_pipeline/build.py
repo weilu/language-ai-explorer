@@ -38,11 +38,19 @@ TABLES = (
 )
 
 
+RELEASE_INFO = "_release.json"
+
+
+class ModeMismatchError(ValueError):
+    pass
+
+
 @dataclass(frozen=True)
 class BuildResult:
     release_id: str
     tables: dict[str, Path]
     qa_count: int
+    mode: str = "production"
 
     @classmethod
     def load(cls, cfg: PipelineConfig) -> BuildResult:
@@ -52,7 +60,11 @@ class BuildResult:
         missing = [name for name, path in tables.items() if not path.exists()]
         if missing:
             raise FileNotFoundError(f"release {cfg.release_id}: run `lae build` first (missing {missing})")
-        return cls(cfg.release_id, tables, len(pd.read_parquet(tables["qa_issues"])))
+        info = cfg.curated_dir / cfg.release_id / RELEASE_INFO
+        if not info.exists():
+            raise FileNotFoundError(f"release {cfg.release_id}: {RELEASE_INFO} missing; rebuild with `lae build`")
+        mode = json.loads(info.read_text())["mode"]
+        return cls(cfg.release_id, tables, len(pd.read_parquet(tables["qa_issues"])), mode)
 
 
 @dataclass(frozen=True)
@@ -206,9 +218,11 @@ def build(cfg: PipelineConfig) -> BuildResult:
     staging.mkdir(parents=True)
     for name, df in frames.items():
         df.to_parquet(staging / f"{name}.parquet", index=False)
+    # The mode travels with the curated release so a later export can't relabel it.
+    (staging / RELEASE_INFO).write_text(json.dumps({"release_id": rid, "mode": cfg.mode}))
     # Export history accumulates across rebuilds of the same release.
     history = final / "publication_releases.parquet"
     if history.exists():
         shutil.copy2(history, staging / history.name)
     replace_dir(staging, final)
-    return BuildResult(rid, {name: final / f"{name}.parquet" for name in frames}, len(qa))
+    return BuildResult(rid, {name: final / f"{name}.parquet" for name in frames}, len(qa), cfg.mode)
