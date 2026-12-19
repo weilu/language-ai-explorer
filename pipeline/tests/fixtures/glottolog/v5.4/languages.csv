@@ -1,0 +1,36 @@
+ID,Name,Macroarea,Latitude,Longitude,Glottocode,ISO639P3code,Level,Countries,Family_ID,Language_ID,Closest_ISO369P3code,First_Year_Of_Documentation,Last_Year_Of_Documentation,Is_Isolate
+afro1255,Afro-Asiatic,Africa;Eurasia,18.798147391507207,24.740099624194006,afro1255,,family,,,,,,,
+amha1245,Amharic,Africa,11.708182,39.543456,amha1245,amh,language,DJ;ET,afro1255,,amh,,,false
+atla1278,Atlantic-Congo,Africa;North America,9.740651496595556,-8.64239143073187,atla1278,,family,,,,,,,
+aust1305,Austroasiatic,Eurasia,15.339585679000038,97.72641035200007,aust1305,,family,,,,,,,
+aust1307,Austronesian,Africa;Eurasia;Papunesia;South America,18.021904113884965,122.05700483729152,aust1307,,family,,,,,,,
+bank1251,Ban Khor Sign Language,Eurasia,16.911,103.296,bank1251,bfk,language,TH,sign1238,,bfk,,,false
+bilu1245,Bilua,Papunesia,-7.92388,156.663,bilu1245,blb,language,PG;SB,,,blb,,,true
+book1242,Bookkeeping,Africa;Australia;Eurasia;North America;Papunesia;South America,,,book1242,,family,,,,,,,
+cent1989,Central Khmer,Eurasia,12.0515,105.015,cent1989,khm,language,KH;LA;TH;VN,aust1305,,khm,,,false
+cent2045,Jalaa,Africa,9.59433,11.5853,cent2045,cet,language,NG,,,cet,,2010,true
+finn1318,Finnish,Eurasia,64.7628,25.5577,finn1318,fin,language,EE;FI;NO;RU;SE,ural1272,,fin,,,false
+haus1257,Hausa,Africa,11.1513,8.7804,haus1257,hau,language,BF;BJ;CM;NE;NG;TD,afro1255,,hau,,,false
+indo1319,Indo-European,Africa;Australia;Eurasia;North America;Papunesia;South America,41.890523093725214,33.0439576112962,indo1319,,family,,,,,,,
+khmu1256,Khmu,Eurasia,20.2463,101.671,khmu1256,kjg,language,CN;LA;MM;TH;VN,aust1305,,kjg,,,false
+kiny1244,Kinyarwanda,Africa,-1.56771,29.6441,kiny1244,kin,language,BI;CD;RW;TZ;UG,atla1278,,kin,,,false
+krio1253,Krio,Africa,10.8811,-14.3204,krio1253,kri,language,GM;GN;SL;SN;US,indo1319,,kri,,,false
+laoo1244,Lao,Eurasia,19.0,102.46,laoo1244,lao,language,KH;LA;TH,taik1256,,lao,,,false
+mand1469,Mande,Africa,10.18832735276607,-5.295664348867822,mand1469,,family,,,,,,,
+mend1266,Mende (Sierra Leone),Africa,7.90935,-10.9926,mend1266,men,language,GN;LR;SL,mand1469,,men,,,false
+muon1246,Muong,Eurasia,20.7374,105.186,muon1246,mtq,language,VN,aust1305,,mtq,,,false
+nige1257,Nigerian Pidgin,Africa,9.65873,4.21068,nige1257,pcm,language,NG,indo1319,,pcm,,,false
+nucl1417,Igbo,Africa,4.62705,7.23441,nucl1417,ibo,language,NG,atla1278,,ibo,,,false
+nyan1308,Nyanja,Africa,-14.8047,32.8108,nyan1308,nya,language,MW;MZ;SZ;TZ;ZM;ZW,atla1278,,nya,,,false
+orok1270,Orokaiva (Retired),,,,orok1270,ork,language,,book1242,,ork,,,false
+sign1238,Sign Language,Africa;Australia;Eurasia;North America;Papunesia;South America,,,sign1238,,family,,,,,,,
+stan1288,Spanish,Eurasia,40.4414,-1.11788,stan1288,spa,language,AD;AR;BO;BR;BZ;CL;CO;CR;CU;DO;EC;ES;FR;GI;GT;GY;HN;HT;MA;MX;NI;PA;PE;PR;PT;PY;SV;US;UY;VE,indo1319,,spa,,,false
+stan1293,English,Africa;Eurasia;South America,53.0,-1.0,stan1293,eng,language,AU;BM;BR;BZ;CA;CC;CK;CU;CX;DO;FK;GB;GG;GI;GP;GS;GT;GY;HN;IE;IM;IO;JE;KY;LR;MX;NF;NZ;PN;SH;SR;UM;US;VE;ZA,indo1319,,eng,,,false
+swah1253,Swahili,Africa,-8.25605,37.624,swah1253,swh,language,BI;KE;MZ;RW;SO;TZ;UG,atla1278,,swh,,,false
+taik1256,Tai-Kadai,Eurasia,21.870315182800983,107.89775505385055,taik1256,,family,,,,,,,
+thai1261,Thai,Eurasia,14.192,100.671,thai1261,tha,language,KH;MM;TH,taik1256,,tha,,,false
+timn1235,Timne,Africa,8.90294,-12.3331,timn1235,tem,language,GN;SL,atla1278,,tem,,,false
+ural1272,Uralic,Eurasia,59.499841367659826,43.33386416142866,ural1272,,family,,,,,,,
+viet1252,Vietnamese,Eurasia,20.681188,105.774071,viet1252,vie,language,CN;LA;VN,aust1305,,vie,,,false
+west2650,Western Cham,Eurasia,12.4771,104.026,west2650,cja,language,KH;TH;VN,aust1307,,cja,,,false
+yoru1245,Yoruba,Africa,7.15345,3.67225,yoru1245,yor,language,BJ;NG,atla1278,,yor,,,false

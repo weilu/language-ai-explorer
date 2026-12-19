@@ -25,3 +25,5 @@ __pycache__/
 .DS_Store
 .env
 *.egg-info/
+.superpowers/
+build/
