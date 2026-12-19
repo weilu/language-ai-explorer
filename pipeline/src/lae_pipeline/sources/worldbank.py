@@ -8,7 +8,7 @@ from pathlib import Path
 import requests
 
 from lae_pipeline.config import PipelineConfig
-from lae_pipeline.http import download
+from lae_pipeline.http import atomic_write, download
 from lae_pipeline.models import CountryRecord, FetchMeta
 from lae_pipeline.schema import SourceSchemaError
 
@@ -34,7 +34,7 @@ def fetch_worldbank_countries(session: requests.Session, cfg: PipelineConfig) ->
         rows.extend(page_rows)
         metas.append(meta)
         page += 1
-    dest.write_text(json.dumps([{"pages": 1, "total": len(rows)}, rows], ensure_ascii=False))
+    atomic_write(dest, json.dumps([{"pages": 1, "total": len(rows)}, rows], ensure_ascii=False))
     return metas
 
 
