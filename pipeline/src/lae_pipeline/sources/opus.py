@@ -1,0 +1,111 @@
+"""OPUS parallel-corpus metadata (University of Helsinki): sentence-pair counts
+with English, per corpus. Counts are summed across corpora as a raw volume;
+corpora overlap, so the total is not a count of unique sentence pairs."""
+from __future__ import annotations
+
+import json
+import time
+from collections import defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+
+import requests
+
+from lae_pipeline.config import PipelineConfig
+from lae_pipeline.http import download
+from lae_pipeline.models import FetchMeta, IndicatorObservation, LanguageRecord, QAIssue
+from lae_pipeline.observations import ObservationLog
+from lae_pipeline.qa import unmatched_code_issues
+from lae_pipeline.sources.iso639 import Iso639Table
+
+SOURCE_ID = "opus"
+API_URL = "https://opus.nlpl.eu/opusapi/"
+TARGET = "en"
+METHOD_VERSION = "opus-latest-sum-v1"
+
+
+@dataclass(frozen=True)
+class OpusCorpus:
+    corpus: str
+    version: str
+    alignment_pairs: int | None
+    source_tokens: int | None
+    target_tokens: int | None
+
+
+def _snapshot_dir(raw_dir: Path, date: str) -> Path:
+    return raw_dir / SOURCE_ID / date
+
+
+def _is_bare(code: str) -> bool:
+    return code.isalpha() and code.islower() and len(code) in (2, 3)
+
+
+def opus_code_to_iso3(code: str, iso: Iso639Table) -> str | None:
+    """OPUS uses ISO 639-1 where one exists, else 639-3. Codes with region or
+    script suffixes (pt_BR, ady_cyrl) are variants and are not mapped."""
+    if not _is_bare(code):
+        return None
+    if len(code) == 3:
+        return code
+    return iso.part1_to_part3.get(code)
+
+
+def fetch_opus(session: requests.Session, cfg: PipelineConfig, *, delay_s: float = 1.0) -> list[FetchMeta]:
+    directory = _snapshot_dir(cfg.raw_dir, cfg.release_id)
+    listing = download(session, f"{API_URL}?languages=True", directory / "languages.json", SOURCE_ID)
+    metas = [listing]
+    for code in json.loads(listing.file_path.read_text())["languages"]:
+        dest = directory / "pairs" / f"{code}.json"
+        if not _is_bare(code) or dest.exists():
+            continue
+        url = f"{API_URL}?source={code}&target={TARGET}&preprocessing=moses&version=latest"
+        metas.append(download(session, url, dest, SOURCE_ID))
+        time.sleep(delay_s)  # OPUS is a volunteer-run service; stay well under any rate limit.
+    return metas
+
+
+def _int_or_none(value) -> int | None:
+    return value if isinstance(value, int) else None
+
+
+def load_opus(
+    raw_dir: Path, date: str, iso: Iso639Table, languages: list[LanguageRecord], release_id: str,
+) -> tuple[list[IndicatorObservation], dict[str, list[OpusCorpus]], list[QAIssue]]:
+    directory = _snapshot_dir(raw_dir, date)
+    codes = json.loads((directory / "languages.json").read_text())["languages"]
+    issues = [QAIssue(release_id, SOURCE_ID, code, "opus_variant_skipped", "")
+              for code in codes if not _is_bare(code) and not code.isdigit()]
+
+    by_iso3: dict[str, dict[tuple[str, str], OpusCorpus]] = defaultdict(dict)
+    for path in sorted((directory / "pairs").glob("*.json")):
+        iso3 = opus_code_to_iso3(path.stem, iso)
+        if iso3 is None:
+            continue
+        for row in json.loads(path.read_text())["corpora"]:
+            if row["latest"] != "True":
+                continue
+            corpus = OpusCorpus(row["corpus"], row["version"], _int_or_none(row["alignment_pairs"]),
+                                _int_or_none(row["source_tokens"]), _int_or_none(row["target_tokens"]))
+            key = (corpus.corpus, corpus.version)
+            # One language can appear under a 639-1 and a 639-3 code; a corpus
+            # listed under both is counted once.
+            previous = by_iso3[iso3].get(key)
+            if previous is None or (corpus.alignment_pairs or 0) > (previous.alignment_pairs or 0):
+                by_iso3[iso3][key] = corpus
+
+    log = ObservationLog(release_id, METHOD_VERSION)
+    corpora_by_language: dict[str, list[OpusCorpus]] = {}
+    for lang in languages:
+        if not lang.in_scope:
+            continue
+        corpora = sorted(by_iso3.get(lang.iso639_3, {}).values(), key=lambda c: c.corpus)
+        counted = [c.alignment_pairs for c in corpora if c.alignment_pairs is not None]
+        log.add(lang.language_key, "opus_en_pairs_raw", sum(counted) if counted else None,
+                "sentence_pairs", SOURCE_ID)
+        if corpora:
+            corpora_by_language[lang.language_key] = corpora
+
+    matched = {lang.iso639_3 for lang in languages if lang.in_scope and lang.iso639_3}
+    issues += unmatched_code_issues(set(by_iso3), matched, SOURCE_ID, iso, release_id)
+    return log.rows, corpora_by_language, issues
