@@ -8,7 +8,7 @@ from pathlib import Path
 import requests
 
 from lae_pipeline.config import PipelineConfig
-from lae_pipeline.http import atomic_write, download
+from lae_pipeline.http import atomic_write, download, record, sha256
 from lae_pipeline.models import CountryRecord, FetchMeta
 from lae_pipeline.schema import SourceSchemaError
 
@@ -24,7 +24,7 @@ def _countries_path(raw_dir: Path, release: str) -> Path:
 
 
 def fetch_worldbank_countries(session: requests.Session, cfg: PipelineConfig) -> list[FetchMeta]:
-    dest = _countries_path(cfg.raw_dir, cfg.release_id)
+    dest = _countries_path(cfg.raw_dir, cfg.snapshot_date)
     metas, rows, page, pages = [], [], 1, 1
     while page <= pages:
         url = f"{WB_URL}?format=json&per_page=400&page={page}"
@@ -35,7 +35,13 @@ def fetch_worldbank_countries(session: requests.Session, cfg: PipelineConfig) ->
         metas.append(meta)
         page += 1
     atomic_write(dest, json.dumps([{"pages": 1, "total": len(rows)}, rows], ensure_ascii=False))
-    return metas
+    # The merged file is what build reads, so it gets its own manifest entry.
+    # Its retrieval time is when the pages were downloaded, so a cached
+    # re-run doesn't claim fresh data.
+    merged = FetchMeta(SOURCE_ID, f"{WB_URL}?format=json&per_page=400", max(m.retrieved_at for m in metas),
+                       sha256(dest), dest, 200)
+    record(merged)
+    return [*metas, merged]
 
 
 def load_worldbank_countries(raw_dir: Path, release: str) -> list[CountryRecord]:

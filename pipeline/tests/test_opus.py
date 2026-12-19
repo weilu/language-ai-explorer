@@ -73,7 +73,7 @@ def _pairs_query(code):
 
 @responses.activate
 def test_fetch_resumable_and_returns_cached_metadata(tmp_path):
-    cfg = PipelineConfig(raw_dir=tmp_path, release_id=DATE)
+    cfg = PipelineConfig(raw_dir=tmp_path, snapshot_date=DATE)
     responses.get(API_URL, match=[responses.matchers.query_param_matcher({"languages": "True"})],
                   json={"languages": ["km", "ha", "pt_BR"]})
     responses.get(API_URL, match=_pairs_query("km"), json={"corpora": []})
@@ -87,7 +87,7 @@ def test_fetch_resumable_and_returns_cached_metadata(tmp_path):
 
 @responses.activate
 def test_fetch_repairs_corrupted_cached_file(tmp_path):
-    cfg = PipelineConfig(raw_dir=tmp_path, release_id=DATE)
+    cfg = PipelineConfig(raw_dir=tmp_path, snapshot_date=DATE)
     responses.get(API_URL, match=[responses.matchers.query_param_matcher({"languages": "True"})],
                   json={"languages": ["km"]})
     responses.get(API_URL, match=_pairs_query("km"), json={"corpora": []})

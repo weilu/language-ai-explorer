@@ -27,7 +27,7 @@ class Iso639Table:
 
 
 def fetch_iso639(session: requests.Session, cfg: PipelineConfig) -> list[FetchMeta]:
-    return [FILE.fetch(session, cfg.raw_dir, cfg.release_id)]
+    return [FILE.fetch(session, cfg.raw_dir, cfg.snapshot_date)]
 
 
 def load_iso639(raw_dir: Path, release: str) -> Iso639Table:
