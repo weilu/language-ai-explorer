@@ -111,7 +111,7 @@ def _observation_frame(rows: list[IndicatorObservation]) -> pd.DataFrame:
     df = pd.DataFrame([asdict(r) for r in rows])
     numeric = df["value"].map(lambda v: isinstance(v, (int, float)) and not isinstance(v, bool))
     df["value_num"] = df["value"].where(numeric).astype("float64")
-    df["value_text"] = df["value"].where(df["value"].map(lambda v: isinstance(v, str)))
+    df["value_text"] = df["value"].where(df["value"].map(lambda v: isinstance(v, str))).astype("string")
     return df.drop(columns=["value"])
 
 
