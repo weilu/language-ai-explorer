@@ -18,7 +18,7 @@ from lae_pipeline.config import PipelineConfig
 from lae_pipeline.fsutil import recover_dir, replace_dir
 from lae_pipeline.harmonize import build_country_languages, build_languages
 from lae_pipeline.http import MANIFEST, sha256
-from lae_pipeline.models import IndicatorObservation, SourceRegistryEntry
+from lae_pipeline.models import IndicatorObservation, OpusCorpusRow, ScriptWordsRow, SourceRegistryEntry
 from lae_pipeline.names import NameIndex
 from lae_pipeline.population import compute_population_indicators
 from lae_pipeline.references import build_reference_observations
@@ -66,23 +66,6 @@ class BuildResult:
             raise FileNotFoundError(f"release {cfg.release_id}: {RELEASE_INFO} missing; rebuild with `lae build`")
         mode = json.loads(info.read_text())["mode"]
         return cls(cfg.release_id, tables, len(pd.read_parquet(tables["qa_issues"])), mode)
-
-
-@dataclass(frozen=True)
-class OpusCorpusRow:
-    language_key: str
-    corpus: str
-    version: str
-    alignment_pairs: int | None
-    source_tokens: int | None
-    target_tokens: int | None
-
-
-@dataclass(frozen=True)
-class ScriptWordsRow:
-    language_key: str
-    script: str
-    words: int
 
 
 def _retrieved_at(path: Path) -> str:
