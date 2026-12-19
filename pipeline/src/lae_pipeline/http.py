@@ -58,6 +58,11 @@ def _from_manifest(dest: Path, url: str, source_id: str) -> FetchMeta | None:
     return FetchMeta(**(entry | {"file_path": dest}))
 
 
+def is_cached(dest: Path, url: str, source_id: str) -> bool:
+    """True when download() would reuse dest without a request."""
+    return _from_manifest(dest, url, source_id) is not None
+
+
 def download(
     session: requests.Session,
     url: str,

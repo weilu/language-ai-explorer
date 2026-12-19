@@ -139,8 +139,9 @@ def slice_worldbank(raw: Path, release: str = "2026-12-19") -> None:
 FINEWEB2_COMMIT = "d0defb24f193bb9a5a11b8b14524a03c4858e1b6"
 BYOL_COMMIT = "54c7597b9588a55ed5a586723095c6f522458b36"
 # Codes outside the fixture languages that exercise QA paths: a macrolanguage
-# (fas) and a BYOL code with no language-level Glottolog row (ltg).
-EXTRA_SOURCE_CODES = {"fas", "ltg"}
+# (fas, and swa which OPUS uses for Swahili) and a BYOL code with no
+# language-level Glottolog row (ltg).
+EXTRA_SOURCE_CODES = {"fas", "ltg", "swa"}
 
 
 def _fixture_iso_codes() -> set[str]:
