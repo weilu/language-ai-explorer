@@ -15,7 +15,7 @@ import pandas as pd
 from lae_pipeline.aggregate import aggregate_geographies
 from lae_pipeline.classify import classify_languages
 from lae_pipeline.config import PipelineConfig
-from lae_pipeline.fsutil import replace_dir
+from lae_pipeline.fsutil import recover_dir, replace_dir
 from lae_pipeline.harmonize import build_country_languages, build_languages
 from lae_pipeline.http import MANIFEST, sha256
 from lae_pipeline.models import IndicatorObservation, SourceRegistryEntry
@@ -186,7 +186,9 @@ def build(cfg: PipelineConfig) -> BuildResult:
     staging.mkdir(parents=True)
     for name, df in frames.items():
         df.to_parquet(staging / f"{name}.parquet", index=False)
-    # Export history accumulates across rebuilds of the same release.
+    # Export history accumulates across rebuilds of the same release, including
+    # one whose last promotion was interrupted.
+    recover_dir(final)
     history = final / "publication_releases.parquet"
     if history.exists():
         shutil.copy2(history, staging / history.name)
