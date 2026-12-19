@@ -50,7 +50,11 @@ class NameIndex:
             alternates[row.Language_ID].append(row.Name)
         return cls(primary, alternates)
 
-    def match(self, label: str, restrict_to: set[str] | None = None) -> NameMatch:
+    def match(self, label: str, restrict_to: set[str] | None = None,
+              prefer_primary: bool = False) -> NameMatch:
+        """prefer_primary resolves an ambiguous label when exactly one candidate
+        has it as its primary name; use it only for sources whose labels are
+        primary English names (Joshi), never for census labels."""
         key = normalize(label)
         primary = self._primary.get(key, set())
         # A label that is one language's primary name and another's alternate is
@@ -61,6 +65,9 @@ class NameIndex:
         if not found:
             return NameMatch(None, "none")
         if len(found) > 1:
+            primaries = found & primary
+            if prefer_primary and len(primaries) == 1:
+                return NameMatch(next(iter(primaries)), "exact", tuple(sorted(found)))
             return NameMatch(None, "ambiguous", tuple(sorted(found)))
         glottocode = next(iter(found))
         return NameMatch(glottocode, "exact" if glottocode in primary else "alternate", (glottocode,))
