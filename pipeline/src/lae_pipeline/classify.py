@@ -17,6 +17,8 @@ TIER_UPPER_BOUNDS = (
     ("medium", 100_000_000_000),
 )
 UNKNOWN = "unknown"
+# FineWeb2 excludes English (covered by FineWeb v1), so BYOL supplies its size.
+ENGLISH = "eng"
 NO_OBSERVATION = "no_observation"
 
 
@@ -82,9 +84,7 @@ def classify_languages(
 
         if fw is not None:
             words, basis = fw.words, "fineweb2_words"
-        elif by is not None:
-            # Only English reaches here in practice: BYOL takes its size from
-            # FineWeb (v1), which FineWeb2 deliberately excludes.
+        elif by is not None and code == ENGLISH:
             words, basis = by.corpus_words, "byol_corpus_words"
         else:
             words, basis = None, None

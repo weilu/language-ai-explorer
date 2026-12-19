@@ -99,3 +99,10 @@ def test_byol_cluster_kept_separately(classified):
 
 def test_out_of_scope_languages_not_classified(classified):
     assert "cent2045" not in records(classified)
+
+
+def test_byol_fallback_is_english_only(languages, fineweb2, byol, iso639):
+    fineweb2 = {code: fw for code, fw in fineweb2.items() if code != "khm"}
+    result = classify_languages(languages, fineweb2, byol, iso639, RELEASE_ID)
+    khmer = records(result)["cent1989"]
+    assert (khmer.tier, khmer.basis_indicator) == ("unknown", None)
