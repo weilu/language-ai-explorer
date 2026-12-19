@@ -45,7 +45,8 @@ def _unplotted_reason(words: int | None, speakers: int | None) -> str | None:
     # A measured zero cannot sit on a log axis; it is listed, not plotted.
     if words == 0:
         return "zero_words"
-    if speakers is None:
+    # A zero speaker estimate can't sit on the log speaker axis either.
+    if not speakers:
         return "no_speaker_estimate"
     return None
 

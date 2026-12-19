@@ -159,3 +159,21 @@ def test_unmatched_not_reduced_by_excess_over_total(census, glottolog, languages
         {"language": "Unlisted Tongue", "value": 21}])
     india = {i.country_key: i for i in indicators}["IND"]
     assert india.unmatched == 21
+
+
+@pytest.mark.parametrize("footnote, status", [
+    ("The total does not equal the total population count due to multiple-response options.",
+     "not_mutually_exclusive"),
+    ("A person could speak more than one language.", "not_mutually_exclusive"),
+    ("Data refer to language or dialect generally spoken in the household. Figures refer to number of "
+     "households rather than persons.", "not_person_count"),
+])
+def test_footnotes_exclude_non_person_or_multiple_response_tables(census, glottolog, languages, links,
+                                                                  classified, footnote, status):
+    # Belize 2022 sums exactly to its Total yet is annotated as multiple-response;
+    # Philippines 2020 counts households.
+    indicators, _, _ = _run(census, glottolog, languages, links, classified, [
+        {"language": "Total", "value": 100, "footnotes": footnote},
+        {"language": "English", "value": 100, "footnotes": footnote}])
+    india = {i.country_key: i for i in indicators}["IND"]
+    assert (india.status, india.share_low_or_very_low) == (status, None)
