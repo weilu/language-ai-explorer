@@ -115,3 +115,16 @@ def test_incomplete_snapshot_fails_closed(tmp_path, iso639, languages):
     (directory / "pairs" / "ha.json").write_text(json.dumps({"corpora": []}))
     with pytest.raises(IncompleteSnapshotError, match="hau"):
         load_opus(tmp_path, DATE, iso639, languages, RELEASE_ID)
+
+
+def test_unlisted_pair_files_ignored(tmp_path, iso639, languages):
+    directory = tmp_path / "opus" / DATE
+    (directory / "pairs").mkdir(parents=True)
+    (directory / "languages.json").write_text(json.dumps({"languages": ["ha"]}))
+    row = {"corpus": "X", "version": "v1", "latest": "True", "source_tokens": "", "target_tokens": ""}
+    (directory / "pairs" / "ha.json").write_text(json.dumps({"corpora": [row | {"alignment_pairs": 5}]}))
+    stale = row | {"corpus": "Y", "alignment_pairs": 1000}
+    (directory / "pairs" / "hau.json").write_text(json.dumps({"corpora": [stale]}))
+    observations, _, _ = load_opus(tmp_path, DATE, iso639, languages, RELEASE_ID)
+    [hausa] = [o for o in observations if o.language_key == "haus1257"]
+    assert hausa.value == 5
