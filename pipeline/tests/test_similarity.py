@@ -51,8 +51,8 @@ def test_parity_with_urielplus(matrices, library, metric):
 
 
 def lang(key, name, path=(), in_scope=True):
-    return LanguageRecord(key, key, None, name, path[0] if path else None, "F", None, tuple(path), None,
-                          in_scope, None if in_scope else "category:Sign_Language")
+    return LanguageRecord(key, key, None, name, path[0] if path else None, "F", None, tuple(path), tuple(path),
+                          None, in_scope, None if in_scope else "category:Sign_Language")
 
 
 def test_top_k_excludes_self_and_out_of_scope(matrices):

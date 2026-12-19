@@ -81,3 +81,12 @@ def test_refetch_failure_keeps_previous_snapshot(tmp_path, monkeypatch):
         fetch_worldbank_countries(requests.Session(), cfg)
     monkeypatch.undo()
     assert snapshot.read_text() == original
+
+
+@responses.activate
+def test_fetch_records_merged_snapshot_in_manifest(tmp_path):
+    responses.get(WB_URL, json=[{"page": 1, "pages": 1, "total": 1}, [{"id": "AAA"}]])
+    fetch_worldbank_countries(requests.Session(), PipelineConfig(raw_dir=tmp_path, snapshot_date="r"))
+    manifest = json.loads((tmp_path / "worldbank" / "r" / "_fetch.json").read_text())
+    entry = {e["file_path"]: e for e in manifest}["countries.json"]
+    assert entry["retrieved_at"] and entry["source_id"] == "worldbank"

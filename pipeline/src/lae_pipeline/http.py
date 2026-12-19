@@ -36,7 +36,7 @@ def _load_manifest(directory: Path) -> dict[str, dict]:
     return {entry["file_path"]: entry for entry in json.loads(path.read_text())}
 
 
-def _record(meta: FetchMeta) -> None:
+def record(meta: FetchMeta) -> None:
     directory = meta.file_path.parent
     manifest = _load_manifest(directory)
     entry = asdict(meta) | {"file_path": meta.file_path.name}
@@ -99,7 +99,7 @@ def download(
                     file_path=dest,
                     http_status=response.status_code,
                 )
-                _record(meta)
+                record(meta)
                 return meta
             if response.status_code < 500:
                 raise FetchError(f"{source_id}: HTTP {response.status_code} for {url}")
