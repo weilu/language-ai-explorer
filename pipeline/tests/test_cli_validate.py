@@ -245,3 +245,12 @@ def test_non_standard_json_constants_rejected(cli_dist, tmp_path):
     assert "NaN" in text
     _rewrite(copy, "languages.json", text)
     assert any("languages.json" in e for e in validate_bundle(copy))
+
+
+def test_manifest_symlink_outside_bundle_rejected(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    outside = copy.parent / "manifest.json"
+    outside.write_text((copy / "manifest.json").read_text())
+    (copy / "manifest.json").unlink()
+    (copy / "manifest.json").symlink_to(outside)
+    assert any("manifest.json" in e and "outside" in e for e in validate_bundle(copy))
