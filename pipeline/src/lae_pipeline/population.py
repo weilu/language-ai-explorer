@@ -120,7 +120,7 @@ def compute_population_indicators(
                 country, year, total, 0, 0, 0, 0, None, None, excluded, footnotes))
             continue
 
-        not_stated = low = unknown = classified = 0
+        not_stated = low = unknown = classified = unmatched = 0
         for row in categories.itertuples(index=False):
             label = normalize(row.language)
             if label in NOT_STATED or label in NO_LANGUAGE:
@@ -129,8 +129,9 @@ def compute_population_indicators(
                 rows.append(CensusLanguageRow(country, year, row.language, None, row.value, method))
                 continue
             key, method = _match(row.language, country, crosswalk, name_index, local[country])
-            if method == "ambiguous":
-                issues.append(QAIssue(release_id, SOURCE_ID, f"{country}:{row.language}", "ambiguous_name",
+            if method in ("ambiguous", "unmatched"):
+                issue = "ambiguous_name" if method == "ambiguous" else "census_label_unmatched"
+                issues.append(QAIssue(release_id, SOURCE_ID, f"{country}:{row.language}", issue,
                                       f"{row.value} people"))
             rows.append(CensusLanguageRow(country, year, row.language, key, row.value, method))
             tier = tiers.get(key) if key else None
@@ -139,9 +140,13 @@ def compute_population_indicators(
                 low += row.value if tier in LOW_TIERS else 0
             elif key:
                 unknown += row.value
+            else:
+                unmatched += row.value
 
         denominator = total - not_stated
-        unmatched = max(denominator - classified - unknown, 0)
+        # People in no listed category (a tabulation summing below its total)
+        # are unmatched too.
+        unmatched += max(total - int(categories["value"].sum()), 0)
         coverage = classified / denominator if denominator else None
         indicators.append(CountryPopulationIndicator(
             country, year, total, not_stated, low, unknown, unmatched, coverage,
