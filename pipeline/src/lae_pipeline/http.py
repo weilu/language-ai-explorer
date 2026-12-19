@@ -41,7 +41,13 @@ def _record(meta: FetchMeta) -> None:
     manifest = _load_manifest(directory)
     entry = asdict(meta) | {"file_path": meta.file_path.name}
     manifest[entry["file_path"]] = entry
-    (directory / MANIFEST).write_text(json.dumps(list(manifest.values()), indent=2))
+    _atomic_write(directory / MANIFEST, json.dumps(list(manifest.values()), indent=2))
+
+
+def _atomic_write(path: Path, text: str) -> None:
+    tmp = path.with_suffix(path.suffix + ".part")
+    tmp.write_text(text)
+    tmp.replace(path)
 
 
 def _from_manifest(dest: Path) -> FetchMeta | None:
@@ -73,7 +79,9 @@ def download(
         except requests.RequestException as exc:
             last_error = exc
         else:
-            if response.status_code < 400:
+            # Only a full 200 is cached: a partial body (206) can still parse as
+            # valid CSV while silently dropping rows.
+            if response.status_code == 200:
                 tmp = dest.with_suffix(dest.suffix + ".part")
                 tmp.write_bytes(response.content)
                 tmp.replace(dest)

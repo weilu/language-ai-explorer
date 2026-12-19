@@ -48,3 +48,40 @@ def test_download_is_idempotent(tmp_path, session):
     second = download(session, URL, tmp_path / "data.csv", "src")
     assert len(responses.calls) == 1
     assert first == second
+
+
+@responses.activate
+def test_download_rejects_partial_content(tmp_path, session):
+    responses.get(URL, body=b"ab", status=206)
+    with pytest.raises(FetchError):
+        download(session, URL, tmp_path / "data.csv", "src", backoff_s=0, max_retries=1)
+    assert not (tmp_path / "data.csv").exists()
+
+
+@responses.activate
+def test_download_rejects_body_shorter_than_content_length(tmp_path, session):
+    responses.get(URL, body=b"abc", headers={"Content-Length": "10"}, auto_calculate_content_length=False)
+    with pytest.raises(FetchError):
+        download(session, URL, tmp_path / "data.csv", "src", backoff_s=0, max_retries=2)
+    assert len(responses.calls) == 2
+    assert not (tmp_path / "data.csv").exists()
+
+
+@responses.activate
+def test_manifest_written_atomically(tmp_path, session, monkeypatch):
+    responses.get(URL, body=b"abc")
+    download(session, URL, tmp_path / "data.csv", "src")
+    original = (tmp_path / "_fetch.json").read_text()
+    other = "https://example.org/other.csv"
+    responses.get(other, body=b"xyz")
+
+    def fail_midway(self, data, *args, **kwargs):
+        # Mirrors a crash mid-write: the file is truncated before any data lands.
+        self.open("w").close()
+        raise OSError("disk full")
+
+    monkeypatch.setattr("pathlib.Path.write_text", fail_midway)
+    with pytest.raises(OSError):
+        download(session, other, tmp_path / "other.csv", "src")
+    monkeypatch.undo()
+    assert (tmp_path / "_fetch.json").read_text() == original

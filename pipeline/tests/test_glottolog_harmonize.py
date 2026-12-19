@@ -81,3 +81,10 @@ def test_fetch_glottolog_downloads_pinned_files(tmp_path):
     metas = fetch_glottolog(requests.Session(), cfg)
     assert sorted(m.file_path.name for m in metas) == ["languages.csv", "names.csv", "values.csv"]
     assert (tmp_path / "glottolog" / "v5.4" / "values.csv").read_text() == "values\n"
+
+
+def test_primary_name_colliding_with_other_alternate_is_ambiguous():
+    index = NameIndex({"laoo1244": ["Lao"], "other123": ["Other"]}, {"other123": ["Lao"]})
+    match = index.match("Lao")
+    assert (match.glottocode, match.status) == (None, "ambiguous")
+    assert index.match("Lao", restrict_to={"laoo1244"}).status == "exact"

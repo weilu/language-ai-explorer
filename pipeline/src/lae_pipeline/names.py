@@ -52,14 +52,15 @@ class NameIndex:
 
     def match(self, label: str, restrict_to: set[str] | None = None) -> NameMatch:
         key = normalize(label)
-        # Primary names win over alternates so "Lao" is never shadowed by an
-        # alternate name of some other language.
-        for status, index in (("exact", self._primary), ("alternate", self._alternate)):
-            found = index.get(key, set())
-            if restrict_to is not None:
-                found = found & restrict_to
-            if len(found) == 1:
-                return NameMatch(next(iter(found)), status, tuple(found))
-            if len(found) > 1:
-                return NameMatch(None, "ambiguous", tuple(sorted(found)))
-        return NameMatch(None, "none")
+        primary = self._primary.get(key, set())
+        # A label that is one language's primary name and another's alternate is
+        # still ambiguous; reviewed exceptions belong in the crosswalk, not here.
+        found = primary | self._alternate.get(key, set())
+        if restrict_to is not None:
+            found &= restrict_to
+        if not found:
+            return NameMatch(None, "none")
+        if len(found) > 1:
+            return NameMatch(None, "ambiguous", tuple(sorted(found)))
+        glottocode = next(iter(found))
+        return NameMatch(glottocode, "exact" if glottocode in primary else "alternate", (glottocode,))
