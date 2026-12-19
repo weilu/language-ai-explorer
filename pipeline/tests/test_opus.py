@@ -5,6 +5,7 @@ import requests
 import responses
 
 from lae_pipeline.config import PipelineConfig
+from lae_pipeline.schema import SourceSchemaError
 from lae_pipeline.sources.opus import API_URL, IncompleteSnapshotError, fetch_opus, load_opus, opus_code_to_iso3
 
 from conftest import FIXTURES, RELEASE_ID
@@ -128,3 +129,12 @@ def test_unlisted_pair_files_ignored(tmp_path, iso639, languages):
     observations, _, _ = load_opus(tmp_path, DATE, iso639, languages, RELEASE_ID)
     [hausa] = [o for o in observations if o.language_key == "haus1257"]
     assert hausa.value == 5
+
+
+def test_opus_row_missing_field_raises_schema_error(tmp_path, iso639, languages):
+    directory = tmp_path / "opus" / DATE
+    (directory / "pairs").mkdir(parents=True)
+    (directory / "languages.json").write_text(json.dumps({"languages": ["ha"]}))
+    (directory / "pairs" / "ha.json").write_text(json.dumps({"corpora": [{"corpus": "X", "latest": "True"}]}))
+    with pytest.raises(SourceSchemaError, match=r"opus.*alignment_pairs"):
+        load_opus(tmp_path, DATE, iso639, languages, RELEASE_ID)
