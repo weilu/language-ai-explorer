@@ -16,8 +16,9 @@ from lae_pipeline.sources.iso639 import Iso639Table
 
 METHOD_VERSION = "source-reported"
 EARLIEST_MODEL_DATE = "models_earliest_date"
-# EQUATE writes 0 for languages with no models on Hugging Face.
-NO_MODELS = "0"
+# EQUATE writes 0 when it has no date, which happens even for languages with
+# many models, so a zero date is only "no models" when models_n is also 0.
+NO_DATE = "0"
 # Lower rank = more resources. NLLB uses High/Low; OMT prefixes levels 0_high..4_zero.
 NLLB_RANK = {"High": 0, "Low": 1}
 
@@ -64,19 +65,29 @@ def build_reference_observations(
         for measure in EQUATE_MEASURES:
             raw = getattr(row, measure)
             if measure == EARLIEST_MODEL_DATE:
-                missing = raw in ("", NO_MODELS)
+                missing = raw in ("", NO_DATE)
+                reason = ("no_models" if row.models_n in ("0", "0.0") else "no_observation") if missing else None
                 log.add(row.glottocode, f"equate_{measure}", None if missing else raw[:10], "date", "equate",
-                        "no_models" if missing else None)
+                        reason)
             else:
                 log.add(row.glottocode, f"equate_{measure}", float(raw) if raw != "" else None, measure, "equate")
 
+    joshi_by_language: dict[str, dict[int, list[str]]] = defaultdict(lambda: defaultdict(list))
     for name, klass in joshi:
         match = name_index.match(name, prefer_primary=True)
         if match.glottocode is None:
             issues.append(QAIssue(release_id, "joshi2020", name, "joshi_unmatched",
                                   f"{match.status}: {', '.join(match.candidates)}"))
         else:
-            log.add(match.glottocode, "joshi_class", klass, "class_0_5", "joshi2020")
+            joshi_by_language[match.glottocode][klass].append(name)
+    for glottocode, classes in joshi_by_language.items():
+        # Aliases (e.g. "sinhala"/"sinhalese") can carry different classes;
+        # publishing either would be a guess.
+        if len(classes) > 1:
+            issues.append(QAIssue(release_id, "joshi2020", glottocode, "joshi_conflict",
+                                  "; ".join(f"{k}: {', '.join(v)}" for k, v in sorted(classes.items()))))
+        else:
+            log.add(glottocode, "joshi_class", next(iter(classes)), "class_0_5", "joshi2020")
 
     by_iso = {lang.iso639_3: key for key, lang in in_scope.items() if lang.iso639_3}
     for source_id, indicator, levels, rank in (("nllb", "nllb2022_level", nllb, NLLB_RANK.__getitem__),
