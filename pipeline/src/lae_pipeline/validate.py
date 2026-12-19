@@ -157,6 +157,8 @@ def validate_bundle(dist_data: Path, *, expect_mode: str | None = None, floors: 
         detail = _load(dist_data / "lang" / f"{key}.json", errors, f"lang/{key}.json", dist_data)
         if detail is not UNREADABLE and not isinstance(detail, dict):
             errors.append(f"lang/{key}.json must be a JSON object")
+        elif isinstance(detail, dict) and detail.get("key") != key:
+            errors.append(f"lang/{key}.json has key {detail.get('key')!r}")
         elif isinstance(detail, dict):
             details[key] = detail
     published = {p.stem for p in (dist_data / "lang").glob("*.json")} if (dist_data / "lang").exists() else set()
