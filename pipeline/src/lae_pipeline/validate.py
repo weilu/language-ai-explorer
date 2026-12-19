@@ -32,15 +32,28 @@ class Floors:
 UNREADABLE = object()
 
 
-def _load(path: Path, errors: list[str], label: str | None = None):
+def _reject_constant(name: str):
+    # Browsers' JSON.parse rejects NaN/Infinity, so the explorer couldn't load them.
+    raise ValueError(f"non-standard JSON constant {name}")
+
+
+def _inside(path: Path, root: Path) -> bool:
+    return path.resolve().is_relative_to(root.resolve())
+
+
+def _load(path: Path, errors: list[str], label: str | None = None, root: Path | None = None):
     """Parsed JSON, or UNREADABLE (with the reason appended to errors), so a
-    file containing a literal null is still distinguishable from a failure."""
+    file containing a literal null is still distinguishable from a failure.
+    Paths resolving outside root are never read."""
     label = label or path.name
+    if root is not None and not _inside(path, root):
+        errors.append(f"{label} points outside the bundle")
+        return UNREADABLE
     try:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(), parse_constant=_reject_constant)
     except FileNotFoundError:
         errors.append(f"{label} missing")
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+    except (ValueError, UnicodeDecodeError) as exc:
         errors.append(f"{label} is not valid JSON: {exc}")
     except OSError as exc:
         errors.append(f"{label} unreadable: {exc}")
@@ -91,7 +104,7 @@ def _licence_errors(manifest: dict, languages: list[dict], details: dict[str, di
 
 
 def _load_array(dist_data: Path, rel: str, errors: list[str]) -> list:
-    data = _load(dist_data / rel, errors)
+    data = _load(dist_data / rel, errors, rel, dist_data)
     if data is not UNREADABLE and not isinstance(data, list):
         errors.append(f"{rel} must be a JSON array")
     return data if isinstance(data, list) else []
@@ -111,7 +124,7 @@ def validate_bundle(dist_data: Path, *, expect_mode: str | None = None, floors: 
     root = dist_data.resolve()
     for rel, digest in listed.items():
         path = dist_data / rel
-        if Path(rel).is_absolute() or ".." in Path(rel).parts or not path.resolve().is_relative_to(root):
+        if Path(rel).is_absolute() or ".." in Path(rel).parts or not _inside(path, root):
             errors.append(f"{rel} points outside the bundle")
         elif not path.exists():
             errors.append(f"{rel} listed in manifest but missing")
@@ -139,7 +152,9 @@ def validate_bundle(dist_data: Path, *, expect_mode: str | None = None, floors: 
 
     details: dict[str, dict] = {}
     for key in keys:
-        detail = _load(dist_data / "lang" / f"{key}.json", errors, f"lang/{key}.json")
+        if not GLOTTOCODE.match(key):
+            continue  # already reported; never used as a path
+        detail = _load(dist_data / "lang" / f"{key}.json", errors, f"lang/{key}.json", dist_data)
         if detail is not UNREADABLE and not isinstance(detail, dict):
             errors.append(f"lang/{key}.json must be a JSON object")
         elif isinstance(detail, dict):

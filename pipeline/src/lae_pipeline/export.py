@@ -67,7 +67,7 @@ def _clean_record(record: dict) -> dict:
 
 def _write_json(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
 
 
 def _observations(df: pd.DataFrame) -> tuple[dict[str, dict[str, object]], dict[str, dict[str, str]]]:
@@ -137,9 +137,9 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
         c = classification.loc[lang.language_key]
         obs = observations.get(lang.language_key, {})
         row = {
-            "key": lang.language_key, "name": lang.name, "iso": lang.iso639_3, "family": lang.family_name,
+            "key": lang.language_key, "name": lang.name, "iso": _clean(lang.iso639_3), "family": lang.family_name,
             "tier": c["tier"], "words": _clean(c["basis_value"]),
-            "plottable": bool(c["plottable"]), "unplotted_reason": c["unplotted_reason"],
+            "plottable": bool(c["plottable"]), "unplotted_reason": _clean(c["unplotted_reason"]),
             "countries": sorted(countries_of.get(lang.language_key, [])),
         }
         row.update({field: obs.get(indicator) for indicator, field in INDICATOR_FIELDS.items()})
@@ -223,7 +223,7 @@ def _write_language_details(out: Path, t: dict[str, pd.DataFrame], languages: pd
         sims = similarity.get(key)
         detail = {
             "key": key,
-            "aes_status": lang.aes_status,
+            "aes_status": _clean(lang.aes_status),
             "classification_path": list(lang.classification_names),
             "scripts": {r.script: int(r.words) for r in scripts[key].itertuples()} if key in scripts else {},
             "byol_cluster": obs.get("byol_cluster"),

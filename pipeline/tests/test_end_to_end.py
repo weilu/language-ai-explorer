@@ -180,3 +180,12 @@ def test_release_recorded_only_after_promotion(fixture_config, built_release, tm
         export_bundle(cfg, built_release)
     assert not history.exists()
     assert (good / "manifest.json").exists()  # the previous bundle is restored
+
+
+def test_bundle_json_is_strict(bundle):
+    # Browsers' JSON.parse rejects NaN/Infinity; pandas nulls must not leak as NaN.
+    def reject(name):
+        raise ValueError(name)
+
+    for path in bundle.rglob("*.json"):
+        json.loads(path.read_text(), parse_constant=reject)
