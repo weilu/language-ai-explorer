@@ -2,13 +2,13 @@
 published. Returns a list of problems; an empty list means the bundle is valid."""
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from lae_pipeline.export import SCHEMA_VERSION
+from lae_pipeline.http import sha256
 
 GLOTTOCODE = re.compile(r"^[a-z0-9]{4}\d{4}$")
 TIERS = {"very_low", "low", "medium", "high", "unknown"}
@@ -40,7 +40,7 @@ def validate_bundle(dist_data: Path, *, expect_mode: str | None = None, floors: 
         path = dist_data / rel
         if not path.exists():
             errors.append(f"{rel} listed in manifest but missing")
-        elif hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        elif sha256(path) != digest:
             errors.append(f"checksum mismatch for {rel}")
     on_disk = {str(p.relative_to(dist_data)) for p in dist_data.rglob("*") if p.is_file()} - {"manifest.json"}
     errors += [f"{rel} present but not listed in manifest" for rel in sorted(on_disk - set(listed))]

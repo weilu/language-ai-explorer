@@ -3,7 +3,6 @@ publication bundle the frontend reads (dist/data). Only redistributable
 sources are published; everything else is withheld and listed in the manifest."""
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import shutil
@@ -15,6 +14,7 @@ import pandas as pd
 
 from lae_pipeline.build import BuildResult
 from lae_pipeline.config import PipelineConfig
+from lae_pipeline.http import sha256
 from lae_pipeline.sources.equate import EQUATE_MEASURES
 
 SCHEMA_VERSION = "1"
@@ -50,6 +50,10 @@ def _clean(value):
     if isinstance(value, float) and value.is_integer() and abs(value) < 2**53:
         return int(value)
     return value
+
+
+def _clean_record(record: dict) -> dict:
+    return {k: _clean(v) for k, v in record.items()}
 
 
 def _write_json(path: Path, data) -> None:
@@ -125,7 +129,7 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
             "region_code": c.wb_region_code, "region_name": c.wb_region_name,
             "languages_total": _clean(agg["languages_total"]) if agg is not None else 0,
             "low_share": _clean(agg["low_share"]) if agg is not None else None,
-            "population": ({k: _clean(v) for k, v in pop.items()} | {"country_key": c.country_key})
+            "population": (_clean_record(pop.to_dict()) | {"country_key": c.country_key})
             if pop is not None else None,
         })
     _write_json(out / "countries.json", country_rows)
@@ -139,8 +143,8 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
          "languages_total": _clean(r.languages_total), "low_share": _clean(r.low_share)}
         for r in t["region_aggregates"].itertuples(index=False)])
 
-    _write_json(out / "sources.json", [{k: _clean(v) for k, v in row.items()}
-                                       for row in registry.to_dict("records")])
+    sources = [_clean_record(row) for row in registry.to_dict("records")]
+    _write_json(out / "sources.json", sources)
     qa = t["qa_issues"]
     _write_json(out / "qa-summary.json", [
         {"source_id": s, "issue_type": i, "count": int(n)}
@@ -149,13 +153,13 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
     _write_language_details(out, t, languages, names, observations, "equate_ai_resources" in withheld)
     (out / "NOTICE.md").write_text(_notice(registry), encoding="utf-8")
 
-    files = {str(p.relative_to(out)): hashlib.sha256(p.read_bytes()).hexdigest()
+    files = {str(p.relative_to(out)): sha256(p)
              for p in sorted(out.rglob("*")) if p.is_file()}
     built_at = datetime.now(timezone.utc).isoformat()
     _write_json(out / "manifest.json", {
         "release_id": build.release_id, "built_at": built_at, "mode": cfg.mode,
         "schema_version": SCHEMA_VERSION, "withheld": withheld,
-        "sources": [{k: _clean(v) for k, v in row.items()} for row in registry.to_dict("records")],
+        "sources": sources,
         "files": files,
     })
     _append_release(cfg, build, built_at, files)
@@ -182,8 +186,8 @@ def _write_language_details(out: Path, t: dict[str, pd.DataFrame], languages: pd
             "classification_path": [names.get(g, g) for g in lang.classification_path],
             "scripts": {r.script: int(r.words) for r in scripts[key].itertuples()} if key in scripts else {},
             "byol_cluster": obs.get("byol_cluster"),
-            "opus_corpora": [{k: _clean(v) for k, v in r.items() if k != "language_key"}
-                             for r in corpora[key].to_dict("records")] if key in corpora else [],
+            "opus_corpora": [_clean_record(r) for r in corpora[key].drop(columns="language_key").to_dict("records")]
+            if key in corpora else [],
             "equate": None if equate_withheld else {m: obs.get(f"equate_{m}") for m in EQUATE_MEASURES},
             "similarity": {metric: [{"key": r.target_key, "name": names.get(r.target_key, r.target_key),
                                      "distance": r.distance, "shared_features": int(r.shared_features),

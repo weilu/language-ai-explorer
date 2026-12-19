@@ -21,7 +21,7 @@ class FetchError(RuntimeError):
     pass
 
 
-def _sha256(path: Path) -> str:
+def sha256(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -53,7 +53,7 @@ def atomic_write(path: Path, text: str) -> None:
 def _from_manifest(dest: Path, url: str, source_id: str) -> FetchMeta | None:
     entry = _load_manifest(dest.parent).get(dest.name)
     if (entry is None or entry["url"] != url or entry["source_id"] != source_id
-            or not dest.exists() or _sha256(dest) != entry["sha256"]):
+            or not dest.exists() or sha256(dest) != entry["sha256"]):
         return None
     return FetchMeta(**(entry | {"file_path": dest}))
 
@@ -95,7 +95,7 @@ def download(
                     source_id=source_id,
                     url=url,
                     retrieved_at=datetime.now(timezone.utc).isoformat(),
-                    sha256=_sha256(dest),
+                    sha256=sha256(dest),
                     file_path=dest,
                     http_status=response.status_code,
                 )

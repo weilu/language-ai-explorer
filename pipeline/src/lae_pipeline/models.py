@@ -85,6 +85,23 @@ class IndicatorObservation:
 
 
 @dataclass(frozen=True)
+class OpusCorpusRow:
+    language_key: str
+    corpus: str
+    version: str
+    alignment_pairs: int | None
+    source_tokens: int | None
+    target_tokens: int | None
+
+
+@dataclass(frozen=True)
+class ScriptWordsRow:
+    language_key: str
+    script: str
+    words: int
+
+
+@dataclass(frozen=True)
 class ClassificationRecord:
     language_key: str
     tier: str

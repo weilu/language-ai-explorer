@@ -3,7 +3,6 @@ classifies, and writes the curated tables (Parquet here; Delta in Unity Catalog
 when run on Databricks)."""
 from __future__ import annotations
 
-import hashlib
 import json
 from dataclasses import asdict, dataclass, is_dataclass
 from importlib import metadata
@@ -15,8 +14,8 @@ from lae_pipeline.aggregate import aggregate_geographies
 from lae_pipeline.classify import classify_languages
 from lae_pipeline.config import PipelineConfig
 from lae_pipeline.harmonize import build_country_languages, build_languages
-from lae_pipeline.http import MANIFEST
-from lae_pipeline.models import IndicatorObservation, SourceRegistryEntry
+from lae_pipeline.http import MANIFEST, sha256
+from lae_pipeline.models import IndicatorObservation, OpusCorpusRow, ScriptWordsRow, SourceRegistryEntry
 from lae_pipeline.names import NameIndex
 from lae_pipeline.population import compute_population_indicators
 from lae_pipeline.references import build_reference_observations
@@ -53,27 +52,6 @@ class BuildResult:
         return cls(cfg.release_id, tables, len(pd.read_parquet(tables["qa_issues"])))
 
 
-@dataclass(frozen=True)
-class OpusCorpusRow:
-    language_key: str
-    corpus: str
-    version: str
-    alignment_pairs: int | None
-    source_tokens: int | None
-    target_tokens: int | None
-
-
-@dataclass(frozen=True)
-class ScriptWordsRow:
-    language_key: str
-    script: str
-    words: int
-
-
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
-
-
 def _retrieved_at(path: Path) -> str:
     manifest = path.parent / MANIFEST
     if not manifest.exists():
@@ -99,7 +77,7 @@ def _registry(cfg: PipelineConfig) -> list[SourceRegistryEntry]:
     }
     return [
         SourceRegistryEntry(source_id, info.name, info.url, info.license, info.redistributable, version,
-                            _retrieved_at(path), _sha256(path) if path.is_file() else "", info.citation)
+                            _retrieved_at(path), sha256(path) if path.is_file() else "", info.citation)
         for source_id, info in SOURCES.items()
         for path, version in [files[source_id]]
     ]
