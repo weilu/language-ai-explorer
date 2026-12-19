@@ -1,4 +1,5 @@
 import json
+import shutil
 
 import pytest
 
@@ -24,14 +25,20 @@ def test_cli_all_on_fixtures(cli_dist):
     assert validate_bundle(cli_dist, expect_mode="fixture") == []
 
 
-def test_validate_detects_tampered_file(cli_dist, tmp_path):
+def _copy_bundle(cli_dist, tmp_path):
     copy = tmp_path / "data"
-    copy.mkdir()
-    for path in cli_dist.rglob("*"):
-        if path.is_file():
-            target = copy / path.relative_to(cli_dist)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(path.read_bytes())
+    shutil.copytree(cli_dist, copy)
+    return copy
+
+
+def _edit_manifest(bundle, edit):
+    manifest = json.loads((bundle / "manifest.json").read_text())
+    edit(manifest)
+    (bundle / "manifest.json").write_text(json.dumps(manifest))
+
+
+def test_validate_detects_tampered_file(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
     (copy / "countries.json").write_text((copy / "countries.json").read_text().replace("Cambodia", "Kambodia"))
     (copy / "extra.json").write_text("{}")
     errors = validate_bundle(copy)
@@ -44,11 +51,69 @@ def test_validate_rejects_fixture_when_production_expected(cli_dist):
     assert any("mode" in e for e in errors)
 
 
-def test_production_floors(cli_dist):
-    errors = validate_bundle(cli_dist, floors=Floors(languages=6500, classified=1700, countries=200))
+def test_production_floors(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    _edit_manifest(copy, lambda m: m.update(mode="production"))
+    assert validate_bundle(cli_dist, floors=Floors()) == []  # floors don't apply to fixture bundles
+    errors = validate_bundle(copy, floors=Floors(languages=6500, classified=1700, countries=200))
     assert any("languages" in e for e in errors) and any("countries" in e for e in errors)
 
 
 def test_cli_validate_exit_code(cli_dist, capsys):
     assert main(["validate", "--dist-dir", str(cli_dist.parent), "--expect-mode", "production"]) == 1
     assert "mode" in capsys.readouterr().out
+
+
+def _block(source_id):
+    def edit(manifest):
+        for source in manifest["sources"]:
+            if source["source_id"] == source_id:
+                source["redistributable"] = False
+    return edit
+
+
+def test_withholding_derived_from_source_licences(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    _edit_manifest(copy, _block("equate"))  # declares EQUATE restricted but publishes its values
+    errors = validate_bundle(copy)
+    assert any("equate_ai_resources" in e for e in errors)
+    assert any("lang" in e and "equate" in e for e in errors)
+
+
+def test_blocked_source_without_withholding_path_rejected(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    _edit_manifest(copy, _block("fineweb2"))
+    assert any("fineweb2" in e for e in validate_bundle(copy))
+
+
+def test_floors_follow_manifest_mode(cli_dist, tmp_path):
+    assert main(["validate", "--dist-dir", str(cli_dist.parent), "--expect-mode", "fixture"]) == 0
+    copy = _copy_bundle(cli_dist, tmp_path)
+    _edit_manifest(copy, lambda m: m.update(mode="production"))
+    assert main(["validate", "--dist-dir", str(copy.parent), "--mode", "fixture"]) == 1
+
+
+@pytest.mark.parametrize("edit", [
+    lambda m: m.update(release_id=None),
+    lambda m: m.update(withheld=[]),
+    lambda m: m.update(sources={}),
+    lambda m: m.update(mode="staging"),
+])
+def test_manifest_value_types_validated(cli_dist, tmp_path, edit):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    _edit_manifest(copy, edit)
+    assert validate_bundle(copy)
+
+
+def test_malformed_manifest_reported_not_raised(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    (copy / "manifest.json").write_text("{not json")
+    assert any("manifest.json" in e for e in validate_bundle(copy))
+
+
+@pytest.mark.parametrize("victim", ["regions.json", "lang/cent1989.json"])
+def test_missing_required_files_detected(cli_dist, tmp_path, victim):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    (copy / victim).unlink()
+    _edit_manifest(copy, lambda m: m["files"].pop(victim))
+    assert any(victim in e for e in validate_bundle(copy))

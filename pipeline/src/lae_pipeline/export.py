@@ -31,6 +31,8 @@ FIELD_SOURCES = {
     "omt_level": "omt",
     "equate_ai_resources": "equate",
 }
+# Detail-file sections governed by a field-level source.
+DETAIL_SOURCES = {"opus_corpora": "opus", "equate": "equate"}
 INDICATOR_FIELDS = {
     "byol_speakers": "speakers",
     "opus_en_pairs_raw": "opus_pairs",
@@ -100,10 +102,7 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
         raise UnpublishableSourceError(
             f"sources {sorted(unwithholdable)} are not redistributable and feed shared outputs; refusing to export")
     withheld = {field: WITHHELD for field, source in FIELD_SOURCES.items() if source in blocked}
-    if "opus" in blocked:
-        withheld["lang.opus_corpora"] = WITHHELD
-    if "equate" in blocked:
-        withheld["lang.equate"] = WITHHELD
+    withheld |= {f"lang.{section}": WITHHELD for section, source in DETAIL_SOURCES.items() if source in blocked}
 
     final = cfg.dist_dir / "data"
     # Built in a staging directory and swapped in at the end, so a failed
