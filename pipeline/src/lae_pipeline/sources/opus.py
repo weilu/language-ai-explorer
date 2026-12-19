@@ -97,11 +97,13 @@ def load_opus(
             "re-run `lae fetch --only opus`")
 
     by_iso3: dict[str, dict[tuple[str, str], OpusCorpus]] = defaultdict(dict)
-    for path in sorted((directory / "pairs").glob("*.json")):
-        iso3 = opus_code_to_iso3(path.stem, iso)
+    # Only codes in this snapshot's listing count; a pair file left over from an
+    # earlier listing would otherwise inflate totals.
+    for code in sorted(c for c in codes if _is_bare(c)):
+        iso3 = opus_code_to_iso3(code, iso)
         if iso3 is None:
             continue
-        for row in json.loads(path.read_text())["corpora"]:
+        for row in json.loads((directory / "pairs" / f"{code}.json").read_text())["corpora"]:
             if row["latest"] != "True":
                 continue
             corpus = OpusCorpus(row["corpus"], row["version"], _int_or_none(row["alignment_pairs"]),
