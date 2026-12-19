@@ -20,13 +20,18 @@ TOTAL = "total"
 NOT_STATED = {"not stated", "unknown"}
 NO_LANGUAGE = {"none", "no language"}
 OTHER = {"other", "others"}
+# Footnote wording in the UN table that marks a tabulation as unusable for a
+# share of people even when its categories sum to the total.
+MULTIPLE_RESPONSE = re.compile(r"more than one (main )?language|multiple[- ]response|multiple languages"
+                               r"|counted in each language|two mother tongues|as one of several languages", re.I)
+NOT_PERSONS = re.compile(r"households rather than persons", re.I)
 LOW_TIERS = {"very_low", "low"}
 KNOWN_TIERS = {"very_low", "low", "medium", "high"}
 # Categories summing above the total mean people could report several languages.
 EXCLUSIVITY_TOLERANCE = 1.01
 MIN_COVERAGE = 0.80
 
-Status = Literal["available", "partial", "not_mutually_exclusive", "combined_categories"]
+Status = Literal["available", "partial", "not_mutually_exclusive", "combined_categories", "not_person_count"]
 
 
 @dataclass(frozen=True)
@@ -111,7 +116,9 @@ def compute_population_indicators(
         footnotes = " | ".join(sorted({f for f in tab["footnotes"] if f}))
 
         excluded: Status | None = None
-        if categories["value"].sum() > EXCLUSIVITY_TOLERANCE * total:
+        if NOT_PERSONS.search(footnotes):
+            excluded = "not_person_count"
+        elif categories["value"].sum() > EXCLUSIVITY_TOLERANCE * total or MULTIPLE_RESPONSE.search(footnotes):
             excluded = "not_mutually_exclusive"
         elif categories["language"].map(lambda label: _is_combination(label, name_index)).any():
             excluded = "combined_categories"

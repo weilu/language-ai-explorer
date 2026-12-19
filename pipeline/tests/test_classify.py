@@ -1,4 +1,5 @@
 import csv
+import dataclasses
 
 import pytest
 
@@ -106,3 +107,10 @@ def test_byol_fallback_is_english_only(languages, fineweb2, byol, iso639):
     result = classify_languages(languages, fineweb2, byol, iso639, RELEASE_ID)
     khmer = records(result)["cent1989"]
     assert (khmer.tier, khmer.basis_indicator) == ("unknown", None)
+
+
+def test_zero_speaker_estimate_not_plottable(languages, fineweb2, byol, iso639):
+    byol = dict(byol)
+    byol["khm"] = dataclasses.replace(byol["khm"], speakers=0)
+    khmer = records(classify_languages(languages, fineweb2, byol, iso639, RELEASE_ID))["cent1989"]
+    assert (khmer.tier, khmer.plottable, khmer.unplotted_reason) == ("low", False, "no_speaker_estimate")
