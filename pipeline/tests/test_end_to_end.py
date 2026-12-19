@@ -160,3 +160,23 @@ def test_no_models_reason_survives_export(fixture_config, built_release, tmp_pat
     khmer = load(out, "lang/cent1989.json")
     assert khmer["equate"]["models_earliest_date"] is None
     assert khmer["equate_missing"] == {"models_earliest_date": "no_models"}
+
+
+def test_release_recorded_only_after_promotion(fixture_config, built_release, tmp_path, monkeypatch):
+    cfg = dataclasses.replace(fixture_config, dist_dir=tmp_path / "dist",
+                              curated_dir=tmp_path / "curated")
+    history = cfg.curated_dir / built_release.release_id / "publication_releases.parquet"
+    good = export_bundle(cfg, built_release)
+    history.unlink()
+    real_rename = type(tmp_path).rename
+
+    def failing_rename(self, target):
+        if self.name == "data.staging":
+            raise PermissionError("read-only target")
+        return real_rename(self, target)
+
+    monkeypatch.setattr(type(tmp_path), "rename", failing_rename)
+    with pytest.raises(PermissionError):
+        export_bundle(cfg, built_release)
+    assert not history.exists()
+    assert (good / "manifest.json").exists()  # the previous bundle is restored

@@ -192,14 +192,20 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
         "sources": sources,
         "files": files,
     })
-    _append_release(cfg, build, built_at, files, dict(zip(registry["source_id"], registry["release_version"])))
     previous = cfg.dist_dir / "data.previous"
     if previous.exists():
         shutil.rmtree(previous)
     if final.exists():
         final.rename(previous)
-    out.rename(final)
+    try:
+        out.rename(final)
+    except OSError:
+        if previous.exists():
+            previous.rename(final)
+        raise
     shutil.rmtree(previous, ignore_errors=True)
+    # Recorded only once the bundle is actually in place.
+    _append_release(cfg, build, built_at, files, dict(zip(registry["source_id"], registry["release_version"])))
     return final
 
 
@@ -253,6 +259,7 @@ def _write_language_details(out: Path, t: dict[str, pd.DataFrame], languages: pd
 def _append_release(cfg: PipelineConfig, build: BuildResult, built_at: str, files: dict[str, str],
                     source_versions: dict[str, str]) -> None:
     path = cfg.curated_dir / build.release_id / "publication_releases.parquet"
+    path.parent.mkdir(parents=True, exist_ok=True)
     row = pd.DataFrame([{"release_id": build.release_id, "built_at": built_at, "mode": cfg.mode,
                          "schema_version": SCHEMA_VERSION, "source_versions": json.dumps(source_versions),
                          "checksums": json.dumps(files),
