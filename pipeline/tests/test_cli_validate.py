@@ -275,3 +275,11 @@ def test_unreadable_inventory_file_reported(cli_dist, tmp_path, monkeypatch):
 
     monkeypatch.setattr(validate_module, "sha256", deny)
     assert any("regions.json" in e and "unreadable" in e for e in validate_bundle(copy))
+
+
+def test_core_paths_must_be_regular_files(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    (copy / "NOTICE.md").unlink()
+    (copy / "NOTICE.md").mkdir()
+    _edit_manifest(copy, lambda m: m["files"].pop("NOTICE.md"))
+    assert any("NOTICE.md" in e for e in validate_bundle(copy))
