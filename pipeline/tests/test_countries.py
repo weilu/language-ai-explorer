@@ -90,3 +90,14 @@ def test_fetch_records_merged_snapshot_in_manifest(tmp_path):
     manifest = json.loads((tmp_path / "worldbank" / "r" / "_fetch.json").read_text())
     entry = {e["file_path"]: e for e in manifest}["countries.json"]
     assert entry["retrieved_at"] and entry["source_id"] == "worldbank"
+
+
+@responses.activate
+def test_cached_refetch_keeps_retrieval_time(tmp_path):
+    responses.get(WB_URL, json=[{"page": 1, "pages": 1, "total": 1}, [{"id": "AAA"}]])
+    cfg = PipelineConfig(raw_dir=tmp_path, snapshot_date="r")
+    first = fetch_worldbank_countries(requests.Session(), cfg)[-1]
+    second = fetch_worldbank_countries(requests.Session(), cfg)[-1]
+    assert second.retrieved_at == first.retrieved_at
+    page = json.loads((tmp_path / "worldbank" / "r" / "pages" / "_fetch.json").read_text())[0]
+    assert first.retrieved_at == page["retrieved_at"]

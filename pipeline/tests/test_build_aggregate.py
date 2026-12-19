@@ -1,7 +1,11 @@
+import dataclasses
+import json
+import shutil
+
 import pandas as pd
 
 from lae_pipeline.aggregate import aggregate_geographies
-from lae_pipeline.build import TABLES
+from lae_pipeline.build import TABLES, _registry
 from lae_pipeline.models import ClassificationRecord, CountryLanguageRecord, CountryRecord
 
 
@@ -59,3 +63,17 @@ def test_built_tables_are_consistent(built_release):
     assert registry.loc["equate", "license"] == "CC BY-SA 4.0"
     assert "arXiv:2602.12018" in registry.loc["equate", "citation"]
     assert built_release.qa_count == len(pd.read_parquet(built_release.tables["qa_issues"]))
+
+
+def test_registry_reads_object_manifests_and_fingerprints_all_files(fixture_config, tmp_path):
+    raw = tmp_path / "raw"
+    shutil.copytree(fixture_config.raw_dir, raw)
+    (raw / "equate" / "_fetch.json").write_text(json.dumps({"provided_at": "2026-12-19", "file": "x.csv"}))
+    cfg = dataclasses.replace(fixture_config, raw_dir=raw, manual_dir=raw)
+    before = {e.source_id: e for e in _registry(cfg)}
+    assert before["equate"].retrieved_at == "2026-12-19"
+    (raw / "opus" / "2026-12-19" / "pairs" / "km.json").write_text('{"corpora": []}')
+    (raw / "glottolog" / "v5.4" / "names.csv").write_text("ID,Language_ID,Name,Provider,lang\n")
+    after = {e.source_id: e for e in _registry(cfg)}
+    assert after["opus"].sha256 != before["opus"].sha256
+    assert after["glottolog"].sha256 != before["glottolog"].sha256

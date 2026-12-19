@@ -3,7 +3,6 @@ retrieval date is the region version."""
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
@@ -37,7 +36,9 @@ def fetch_worldbank_countries(session: requests.Session, cfg: PipelineConfig) ->
         page += 1
     atomic_write(dest, json.dumps([{"pages": 1, "total": len(rows)}, rows], ensure_ascii=False))
     # The merged file is what build reads, so it gets its own manifest entry.
-    merged = FetchMeta(SOURCE_ID, f"{WB_URL}?format=json&per_page=400", datetime.now(timezone.utc).isoformat(),
+    # Its retrieval time is when the pages were downloaded, so a cached
+    # re-run doesn't claim fresh data.
+    merged = FetchMeta(SOURCE_ID, f"{WB_URL}?format=json&per_page=400", max(m.retrieved_at for m in metas),
                        sha256(dest), dest, 200)
     record(merged)
     return [*metas, merged]
