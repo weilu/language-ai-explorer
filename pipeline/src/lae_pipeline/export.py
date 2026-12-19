@@ -19,6 +19,8 @@ from lae_pipeline.sources.equate import EQUATE_MEASURES
 
 SCHEMA_VERSION = "1"
 WITHHELD = "not_licensed_for_publication"
+# Nulls carry this reason unless a "missing" map says otherwise.
+DEFAULT_MISSING = "no_observation"
 # Sources confined to specific fields, which can be withheld field by field.
 # Every other source feeds tiers, aggregates or shared detail, so the export
 # refuses to run if one of them is not redistributable.
@@ -65,12 +67,16 @@ def _write_json(path: Path, data) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
-def _observations(df: pd.DataFrame) -> dict[str, dict[str, object]]:
-    by_language: dict[str, dict[str, object]] = defaultdict(dict)
+def _observations(df: pd.DataFrame) -> tuple[dict[str, dict[str, object]], dict[str, dict[str, str]]]:
+    """Values and non-default missing reasons per language and indicator."""
+    values: dict[str, dict[str, object]] = defaultdict(dict)
+    reasons: dict[str, dict[str, str]] = defaultdict(dict)
     for row in df.itertuples(index=False):
         value = row.value_text if isinstance(row.value_text, str) else _clean(row.value_num)
-        by_language[row.language_key][row.indicator_id] = value
-    return by_language
+        values[row.language_key][row.indicator_id] = value
+        if value is None and isinstance(row.missing_reason, str) and row.missing_reason != DEFAULT_MISSING:
+            reasons[row.language_key][row.indicator_id] = row.missing_reason
+    return values, reasons
 
 
 def _notice(registry: pd.DataFrame) -> str:
@@ -103,14 +109,17 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
     if "equate" in blocked:
         withheld["lang.equate"] = WITHHELD
 
-    out = cfg.dist_dir / "data"
+    final = cfg.dist_dir / "data"
+    # Built in a staging directory and swapped in at the end, so a failed
+    # export leaves the last good bundle in place.
+    out = cfg.dist_dir / "data.staging"
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
 
     languages = t["languages"][t["languages"]["in_scope"]]
     classification = t["language_classification"].set_index("language_key")
-    observations = _observations(t["indicator_observations"])
+    observations, missing = _observations(t["indicator_observations"])
     countries_of: dict[str, list[str]] = defaultdict(list)
     for row in t["country_languages"].itertuples(index=False):
         countries_of[row.language_key].append(row.country_key)
@@ -131,7 +140,11 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
             "countries": sorted(countries_of.get(lang.language_key, [])),
         }
         row.update({field: obs.get(indicator) for indicator, field in INDICATOR_FIELDS.items()})
-        row.update({field: None for field in withheld})
+        row.update({field: None for field in withheld if field in row})
+        reasons = {field: missing[lang.language_key][indicator] for indicator, field in INDICATOR_FIELDS.items()
+                   if indicator in missing.get(lang.language_key, {}) and field not in withheld}
+        if reasons:
+            row["missing"] = reasons
         language_rows.append(row)
     _write_json(out / "languages.json", language_rows)
 
@@ -167,7 +180,7 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
         {"source_id": s, "issue_type": i, "count": int(n)}
         for (s, i), n in qa.groupby(["source_id", "issue_type"]).size().items()] if not qa.empty else [])
 
-    _write_language_details(out, t, languages, names, observations, blocked)
+    _write_language_details(out, t, languages, names, observations, missing, blocked)
     (out / "NOTICE.md").write_text(_notice(registry), encoding="utf-8")
 
     files = {str(p.relative_to(out)): sha256(p)
@@ -175,12 +188,19 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
     built_at = datetime.now(timezone.utc).isoformat()
     _write_json(out / "manifest.json", {
         "release_id": build.release_id, "built_at": built_at, "mode": cfg.mode,
-        "schema_version": SCHEMA_VERSION, "withheld": withheld,
+        "schema_version": SCHEMA_VERSION, "withheld": withheld, "default_missing_reason": DEFAULT_MISSING,
         "sources": sources,
         "files": files,
     })
     _append_release(cfg, build, built_at, files, dict(zip(registry["source_id"], registry["release_version"])))
-    return out
+    previous = cfg.dist_dir / "data.previous"
+    if previous.exists():
+        shutil.rmtree(previous)
+    if final.exists():
+        final.rename(previous)
+    out.rename(final)
+    shutil.rmtree(previous, ignore_errors=True)
+    return final
 
 
 def _indexed(df: pd.DataFrame, column: str) -> pd.DataFrame:
@@ -189,7 +209,7 @@ def _indexed(df: pd.DataFrame, column: str) -> pd.DataFrame:
 
 
 def _write_language_details(out: Path, t: dict[str, pd.DataFrame], languages: pd.DataFrame,
-                            names: dict[str, str], observations: dict, blocked: set[str]) -> None:
+                            names: dict[str, str], observations: dict, missing: dict, blocked: set[str]) -> None:
     def grouped(name: str, column: str = "language_key") -> dict[str, pd.DataFrame]:
         df = t[name]
         return dict(tuple(df.groupby(column))) if column in df.columns else {}
@@ -201,6 +221,7 @@ def _write_language_details(out: Path, t: dict[str, pd.DataFrame], languages: pd
     for lang in languages.itertuples(index=False):
         key = lang.language_key
         obs = observations.get(key, {})
+        reasons = missing.get(key, {})
         sims = similarity.get(key)
         detail = {
             "key": key,
@@ -212,6 +233,8 @@ def _write_language_details(out: Path, t: dict[str, pd.DataFrame], languages: pd
             [_clean_record(r) for r in corpora[key].drop(columns="language_key").to_dict("records")]
             if key in corpora else [],
             "equate": None if "equate" in blocked else {m: obs.get(f"equate_{m}") for m in EQUATE_MEASURES},
+            "equate_missing": None if "equate" in blocked else
+            {m: reasons[f"equate_{m}"] for m in EQUATE_MEASURES if f"equate_{m}" in reasons},
             "similarity": {metric: [{"key": r.target_key, "name": names.get(r.target_key, r.target_key),
                                      "distance": r.distance, "shared_features": int(r.shared_features),
                                      "total_features": int(r.total_features)} for r in g.itertuples()]

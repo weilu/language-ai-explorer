@@ -77,3 +77,20 @@ def test_registry_reads_object_manifests_and_fingerprints_all_files(fixture_conf
     after = {e.source_id: e for e in _registry(cfg)}
     assert after["opus"].sha256 != before["opus"].sha256
     assert after["glottolog"].sha256 != before["glottolog"].sha256
+
+
+def test_provenance_columns(built_release):
+    for name in ("country_aggregates", "region_aggregates", "country_population_indicator"):
+        assert (pd.read_parquet(built_release.tables[name])["release_id"] == "test").all(), name
+    census = pd.read_parquet(built_release.tables["census_language_population"])
+    assert (census["source_id"] == "undata_pop_language").all()
+
+
+def test_crosswalk_change_changes_census_fingerprint(fixture_config, tmp_path):
+    reference = tmp_path / "reference"
+    shutil.copytree(fixture_config.reference_dir, reference)
+    cfg = dataclasses.replace(fixture_config, reference_dir=reference)
+    before = {e.source_id: e.sha256 for e in _registry(cfg)}["undata_pop_language"]
+    with (reference / "census_language_crosswalk.csv").open("a") as f:
+        f.write("KHM,Phnong,xxxx1234,test,\n")
+    assert {e.source_id: e.sha256 for e in _registry(cfg)}["undata_pop_language"] != before
