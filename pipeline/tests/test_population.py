@@ -199,3 +199,18 @@ def test_combination_detection_ignores_case(census, glottolog, languages, links,
         {"language": "Total", "value": 100}, {"language": "Hausa", "value": 60},
         {"language": label, "value": 40}])
     assert {i.country_key: i for i in indicators}["IND"].status == "combined_categories"
+
+
+def test_counts_inconsistent_after_removing_not_stated(census, glottolog, languages, links, classified):
+    indicators, _, _ = _run(census, glottolog, languages, links, classified, [
+        {"language": "Total", "value": 200}, {"language": "Not stated", "value": 199},
+        {"language": "Hausa", "value": 2}])
+    india = {i.country_key: i for i in indicators}["IND"]
+    assert (india.status, india.share_low_or_very_low, india.coverage) == ("inconsistent_counts", None, None)
+
+
+def test_rounding_excess_capped_at_one(census, glottolog, languages, links, classified):
+    indicators, _, _ = _run(census, glottolog, languages, links, classified, [
+        {"language": "Total", "value": 1000}, {"language": "Hausa", "value": 1005}])
+    india = {i.country_key: i for i in indicators}["IND"]
+    assert india.coverage == india.share_low_or_very_low == 1.0
