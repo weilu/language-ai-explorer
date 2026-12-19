@@ -50,9 +50,10 @@ def _atomic_write(path: Path, text: str) -> None:
     tmp.replace(path)
 
 
-def _from_manifest(dest: Path) -> FetchMeta | None:
+def _from_manifest(dest: Path, url: str, source_id: str) -> FetchMeta | None:
     entry = _load_manifest(dest.parent).get(dest.name)
-    if entry is None or not dest.exists() or _sha256(dest) != entry["sha256"]:
+    if (entry is None or entry["url"] != url or entry["source_id"] != source_id
+            or not dest.exists() or _sha256(dest) != entry["sha256"]):
         return None
     return FetchMeta(**(entry | {"file_path": dest}))
 
@@ -67,7 +68,7 @@ def download(
     backoff_s: float = 2.0,
     timeout_s: float = 120.0,
 ) -> FetchMeta:
-    cached = _from_manifest(dest)
+    cached = _from_manifest(dest, url, source_id)
     if cached is not None:
         return cached
 

@@ -85,3 +85,15 @@ def test_manifest_written_atomically(tmp_path, session, monkeypatch):
         download(session, other, tmp_path / "other.csv", "src")
     monkeypatch.undo()
     assert (tmp_path / "_fetch.json").read_text() == original
+
+
+@responses.activate
+def test_cache_not_reused_for_different_url(tmp_path, session):
+    other = "https://example.org/v2/data.csv"
+    responses.get(URL, body=b"old")
+    responses.get(other, body=b"new")
+    download(session, URL, tmp_path / "data.csv", "src")
+    meta = download(session, other, tmp_path / "data.csv", "src")
+    assert (tmp_path / "data.csv").read_bytes() == b"new"
+    assert meta.url == other
+    assert len(responses.calls) == 2

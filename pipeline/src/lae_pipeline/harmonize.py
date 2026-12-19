@@ -7,6 +7,9 @@ from lae_pipeline.sources.glottolog import GlottologTables
 
 EXCLUDED_CATEGORIES = frozenset({"Sign_Language", "Unclassifiable", "Artificial_Language", "Bookkeeping"})
 AES_EXTINCT = "6"
+# Glottolog codes.csv labels for the agglomerated endangerment status values.
+AES_LABELS = {"1": "not_endangered", "2": "threatened", "3": "shifting",
+              "4": "moribund", "5": "nearly_extinct", "6": "extinct"}
 ISOLATE = "Isolate"
 
 
@@ -32,6 +35,8 @@ def build_languages(t: GlottologTables, release_id: str) -> tuple[list[LanguageR
             family_key=row.Family_ID or None,
             family_name=family_names.get(row.Family_ID, ISOLATE) if row.Family_ID else ISOLATE,
             macroarea=row.Macroarea or None,
+            classification_path=tuple(t.classification.get(row.ID, ())),
+            aes_status=AES_LABELS.get(t.aes.get(row.ID, "")),
             in_scope=reason is None,
             scope_exclusion_reason=reason,
         ))

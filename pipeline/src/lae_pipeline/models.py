@@ -47,6 +47,8 @@ class LanguageRecord:
     family_key: str | None
     family_name: str
     macroarea: str | None
+    classification_path: tuple[str, ...]
+    aes_status: str | None
     in_scope: bool
     scope_exclusion_reason: str | None
 
