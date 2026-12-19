@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from lae_pipeline.models import ClassificationRecord, IndicatorObservation, LanguageRecord, QAIssue
+from lae_pipeline.qa import unmatched_code_issues
 from lae_pipeline.sources.byol import ByolRow
 from lae_pipeline.sources.fineweb2 import FineWeb2Language
 from lae_pipeline.sources.iso639 import Iso639Table
@@ -47,16 +48,6 @@ def _unplotted_reason(words: int | None, speakers: int | None) -> str | None:
     if speakers is None:
         return "no_speaker_estimate"
     return None
-
-
-def _unmatched_issues(codes: set[str], matched: set[str], source_id: str,
-                      iso: Iso639Table, release_id: str) -> list[QAIssue]:
-    return [
-        QAIssue(release_id, source_id, code,
-                "unmatched_iso_macrolanguage" if code in iso.macrolanguages else "unmatched_iso",
-                iso.names.get(code, ""))
-        for code in sorted(codes - matched)
-    ]
 
 
 def classify_languages(
@@ -108,6 +99,6 @@ def classify_languages(
             unplotted_reason=reason,
         ))
 
-    qa = (_unmatched_issues(set(fineweb2), matched, "fineweb2", iso, release_id)
-          + _unmatched_issues(set(byol), matched, "byol", iso, release_id))
+    qa = (unmatched_code_issues(fineweb2, matched, "fineweb2", iso, release_id)
+          + unmatched_code_issues(byol, matched, "byol", iso, release_id))
     return ClassifyResult(classifications, observations, qa)

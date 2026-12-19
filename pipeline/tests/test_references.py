@@ -16,10 +16,10 @@ EQUATE_FIXTURE = FIXTURES / "equate" / "equate_index_data_2026-12-19.csv"
 
 
 @pytest.fixture(scope="module")
-def references(glottolog, languages):
+def references(glottolog, languages, iso639):
     name_index = NameIndex.from_glottolog(glottolog, languages)
     return build_reference_observations(
-        languages, name_index, load_equate(EQUATE_FIXTURE),
+        languages, name_index, iso639, load_equate(EQUATE_FIXTURE),
         load_joshi(FIXTURES, JOSHI_COMMIT),
         load_nllb_2022(FIXTURES / "reference" / "nllb_2022_table1.csv"),
         load_omt(FIXTURES, OMT_COMMIT), RELEASE_ID)
@@ -62,9 +62,10 @@ def test_omt_parsed_without_exec(tmp_path):
     assert load_omt(FIXTURES, OMT_COMMIT)["zul_Latn"] == "1_mid"
     module = tmp_path / "omt" / "x" / "resource_levels.py"
     module.parent.mkdir(parents=True)
-    module.write_text('import os\nos.system("touch PWNED")\nLANG2RESOURCELEVEL = {"afr_Latn": "1_mid"}\n')
+    marker = tmp_path / "PWNED"
+    module.write_text(f'import os\nos.system("touch {marker}")\nLANG2RESOURCELEVEL = {{"afr_Latn": "1_mid"}}\n')
     assert load_omt(tmp_path, "x") == {"afr_Latn": "1_mid"}
-    assert not (tmp_path / "PWNED").exists()
+    assert not marker.exists()
 
 
 def test_nllb_and_omt_reference_levels(references):
@@ -73,10 +74,10 @@ def test_nllb_and_omt_reference_levels(references):
     assert value(references, "yoru1245", "omt_level") == "1_mid"
 
 
-def test_omt_script_conflict_reports_highest_level(languages):
+def test_omt_script_conflict_reports_highest_level(languages, iso639):
     omt = {"khm_Khmr": "2_low", "khm_Latn": "3_very_low"}
     observations, qa = build_reference_observations(
-        languages, NameIndex({}, {}), load_equate(FIXTURES / "absent.csv"), [], {}, omt, RELEASE_ID)
+        languages, NameIndex({}, {}), iso639, load_equate(FIXTURES / "absent.csv"), [], {}, omt, RELEASE_ID)
     khmer = [o.value for o in observations if o.language_key == "cent1989" and o.indicator_id == "omt_level"]
     assert khmer == ["2_low"]
     assert ("khm", "omt_script_conflict") in {(i.identifier, i.issue_type) for i in qa}
@@ -88,10 +89,10 @@ def test_joshi_unique_primary_name_matches(references):
     assert value(references, "haus1257", "joshi_class") == 2
 
 
-def test_joshi_ambiguous_names_unmatched(glottolog, languages):
+def test_joshi_ambiguous_names_unmatched(glottolog, languages, iso639):
     # Glottolog lists "Cambodian" for both Khmer and Western Cham, neither as primary.
     observations, qa = build_reference_observations(
-        languages, NameIndex.from_glottolog(glottolog, languages), load_equate(FIXTURES / "absent.csv"),
+        languages, NameIndex.from_glottolog(glottolog, languages), iso639, load_equate(FIXTURES / "absent.csv"),
         [("cambodian", 1)], {}, {}, RELEASE_ID)
     assert not [o for o in observations if o.indicator_id == "joshi_class"]
     [issue] = [i for i in qa if i.issue_type == "joshi_unmatched"]
@@ -113,3 +114,11 @@ def test_equate_earliest_model_date(references):
     english = next(o for o in observations
                    if o.language_key == "stan1293" and o.indicator_id == "equate_models_earliest_date")
     assert (english.value, english.missing_reason) == (None, "no_models")
+
+
+def test_unmatched_reference_codes_to_qa(references):
+    _, qa = references
+    issues = {(i.source_id, i.identifier, i.issue_type) for i in qa}
+    # Zulu and Afrikaans are in the NLLB/OMT fixtures but not in the fixture language universe.
+    assert ("nllb", "zul", "unmatched_iso") in issues
+    assert ("omt", "afr", "unmatched_iso") in issues
