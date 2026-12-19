@@ -1,0 +1,20 @@
+temne,0
+cham,0
+mende,0
+muong,0
+nigerian pidgin,0
+bilua,0
+igbo,1
+khmer,1
+chichewa,1
+kinyarwanda,1
+hausa,2
+swahili,2
+lao,2
+amharic,2
+yoruba,2
+thai,3
+vietnamese,4
+finnish,4
+english,5
+spanish,5

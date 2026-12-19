@@ -181,8 +181,61 @@ def slice_iso639(raw: Path, release: str = "2026-12-19") -> None:
                lambda r: r["Id"] in codes, delimiter="\t")
 
 
+JOSHI_COMMIT = "3de11b764f272a397028b31daf1900af84acac99"
+OMT_COMMIT = "f7e8295785a6ce1bb7d22910bc0dc2362186a29f"
+REPO_ROOT = FIXTURES_DIR.parents[2]
+
+
+def _fixture_language_rows() -> list[dict[str, str]]:
+    return [r for r in _read(FIXTURES_DIR / "glottolog" / "v5.4" / "languages.csv") if r["Level"] == "language"]
+
+
+def slice_equate(raw: Path) -> None:
+    del raw  # EQUATE is a committed manual download, not a fetched raw file.
+    glottocodes = {r["ID"] for r in _fixture_language_rows()}
+    name = "equate_index_data_2026-12-19.csv"
+    _slice_csv(REPO_ROOT / "data" / "manual" / "equate" / name, FIXTURES_DIR / "equate" / name,
+               lambda r: r["glottocode"] in glottocodes)
+
+
+def slice_joshi(raw: Path) -> None:
+    names = {r["Name"].casefold() for r in _fixture_language_rows()} | {
+        "khmer", "spanish", "yoruba", "igbo", "lao", "cham", "mende", "temne", "swahili",
+        "chichewa", "muong", "nigerian pidgin"}
+    src = raw / "joshi" / JOSHI_COMMIT / "lang2tax.txt"
+    lines = [line for line in src.read_text(encoding="utf-8").splitlines() if line.rsplit(",", 1)[0] in names]
+    dest = FIXTURES_DIR / "joshi" / JOSHI_COMMIT / "lang2tax.txt"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def slice_nllb(raw: Path) -> None:
+    del raw  # Committed reference file.
+    codes = _fixture_iso_codes() | {"zul", "ace"}
+    name = "nllb_2022_table1.csv"
+    _slice_csv(REPO_ROOT / "data" / "reference" / name, FIXTURES_DIR / "reference" / name,
+               lambda r: r["code"].split("_")[0] in codes)
+
+
+def slice_omt(raw: Path) -> None:
+    """Keeps the module's real layout (header, thresholds, dict) with only the
+    fixture languages' entries, so the AST-based loader sees production shape."""
+    codes = _fixture_iso_codes() | {"afr", "zul"}
+    src = (raw / "omt" / OMT_COMMIT / "resource_levels.py").read_text(encoding="utf-8").splitlines()
+    start = next(i for i, line in enumerate(src) if line.startswith("LANG2RESOURCELEVEL"))
+    entries = [line for line in src[start + 1:] if line.strip().startswith('"')
+               and line.strip()[1:4] in codes]
+    dest = FIXTURES_DIR / "omt" / OMT_COMMIT / "resource_levels.py"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text("\n".join(src[:start + 1] + entries + ["}"]) + "\n", encoding="utf-8")
+
+
 SLICERS = {
     "glottolog": slice_glottolog,
+    "equate": slice_equate,
+    "joshi": slice_joshi,
+    "nllb": slice_nllb,
+    "omt": slice_omt,
     "worldbank": slice_worldbank,
     "fineweb2": slice_fineweb2,
     "byol": slice_byol,
