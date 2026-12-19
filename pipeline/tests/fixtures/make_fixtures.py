@@ -119,6 +119,8 @@ def _sample_names(names: list[dict], selected: set[str]) -> list[dict]:
 
 WB_FIELDS = ("id", "iso2Code", "name", "region")
 WB_AGGREGATE_SAMPLE = "AFE"
+# India is referenced only by the census fixture, not by any fixture language.
+WB_EXTRA_ISO2 = {"IN"}
 
 
 def slice_worldbank(raw: Path, release: str = "2026-12-19") -> None:
@@ -127,6 +129,7 @@ def slice_worldbank(raw: Path, release: str = "2026-12-19") -> None:
     meta, rows = json.loads((raw / "worldbank" / release / "countries.json").read_text())
     languages = _read(FIXTURES_DIR / "glottolog" / "v5.4" / "languages.csv")
     iso2s = {c for r in languages if r["Level"] == "language" for c in r["Countries"].split(";") if c}
+    iso2s |= WB_EXTRA_ISO2
     kept = [{k: row[k] for k in WB_FIELDS} for row in rows
             if row["iso2Code"] in iso2s or row["id"] == WB_AGGREGATE_SAMPLE]
     meta = meta | {"total": len(kept)}
@@ -231,8 +234,30 @@ def slice_omt(raw: Path) -> None:
     dest.write_text("\n".join(src[:start + 1] + entries + ["}"]) + "\n", encoding="utf-8")
 
 
+UNDATA_SNAPSHOT = "2026-12-19"
+# Country-years exercising each census rule: Cambodia passes (and 2008 tests
+# latest-year selection), Canada fails exclusivity (1.19), India under-sums (0.97).
+UNDATA_COUNTRY_YEARS = {("Cambodia", "2019"), ("Cambodia", "2008"), ("Canada", "2021"), ("India", "2001")}
+
+
+def slice_undata(raw: Path) -> None:
+    del raw  # The census table is a committed one-time snapshot.
+    name = "population_by_language.csv"
+    src = REPO_ROOT / "data" / "raw" / "undata_pop_language" / UNDATA_SNAPSHOT / name
+
+    def keep(r: dict) -> bool:
+        if (r["country_or_area"], r["year"]) not in UNDATA_COUNTRY_YEARS or r["area"] != "Total":
+            return False
+        # One non-"Both Sexes" row proves the loader filters by sex.
+        return r["sex"] == "Both Sexes" or (r["country_or_area"] == "Cambodia" and r["year"] == "2019"
+                                            and r["sex"] == "Male" and r["language"] == "Total")
+
+    _slice_csv(src, FIXTURES_DIR / "undata" / UNDATA_SNAPSHOT / name, keep)
+
+
 SLICERS = {
     "glottolog": slice_glottolog,
+    "undata": slice_undata,
     "equate": slice_equate,
     "joshi": slice_joshi,
     "nllb": slice_nllb,
