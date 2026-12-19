@@ -9,6 +9,7 @@ from pathlib import Path
 
 from lae_pipeline.export import DETAIL_SOURCES, FIELD_SOURCES, SCHEMA_VERSION
 from lae_pipeline.http import sha256
+from lae_pipeline.registry import SOURCES
 
 GLOTTOCODE = re.compile(r"\A[a-z0-9]{4}[0-9]{4}\Z")
 TIERS = {"very_low", "low", "medium", "high", "unknown"}
@@ -39,8 +40,10 @@ def _load(path: Path, errors: list[str], label: str | None = None):
         return json.loads(path.read_text())
     except FileNotFoundError:
         errors.append(f"{label} missing")
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         errors.append(f"{label} is not valid JSON: {exc}")
+    except OSError as exc:
+        errors.append(f"{label} unreadable: {exc}")
     return UNREADABLE
 
 
@@ -68,8 +71,11 @@ def _licence_errors(manifest: dict, languages: list[dict], details: dict[str, di
     counts as restricted."""
     declared = {s["source_id"] for s in manifest["sources"]}
     governing = set(FIELD_SOURCES.values()) | set(DETAIL_SOURCES.values())
-    errors = [f"no licence entry for source {s}" for s in sorted(governing - declared)]
-    blocked = {s["source_id"] for s in manifest["sources"] if not s["redistributable"]} | (governing - declared)
+    # Every pipeline source contributes published data, so each needs a
+    # licence entry; a missing one counts as restricted.
+    undeclared = set(SOURCES) - declared
+    errors = [f"no licence entry for source {s}" for s in sorted(undeclared)]
+    blocked = {s["source_id"] for s in manifest["sources"] if not s["redistributable"]} | undeclared
     errors += [f"source {s} is not redistributable and cannot be withheld"
                for s in sorted(blocked - governing)]
     for field, source in FIELD_SOURCES.items():
@@ -102,10 +108,15 @@ def validate_bundle(dist_data: Path, *, expect_mode: str | None = None, floors: 
         return errors
 
     listed = manifest["files"]
+    root = dist_data.resolve()
     for rel, digest in listed.items():
         path = dist_data / rel
-        if not path.exists():
+        if Path(rel).is_absolute() or ".." in Path(rel).parts or not path.resolve().is_relative_to(root):
+            errors.append(f"{rel} points outside the bundle")
+        elif not path.exists():
             errors.append(f"{rel} listed in manifest but missing")
+        elif not path.is_file():
+            errors.append(f"{rel} is not a file")
         elif sha256(path) != digest:
             errors.append(f"checksum mismatch for {rel}")
     on_disk = {str(p.relative_to(dist_data)) for p in dist_data.rglob("*") if p.is_file()} - {"manifest.json"}
