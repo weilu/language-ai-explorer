@@ -70,10 +70,6 @@ class ScriptWordsRow:
     words: int
 
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
-
-
 def _retrieved_at(path: Path) -> str:
     """Retrieval time from the directory's _fetch.json: a list of download
     entries written by `lae fetch`, or a single object for manual and one-time
