@@ -23,3 +23,9 @@ def glottolog(fixture_raw_dir):
 def languages(glottolog):
     records, _ = build_languages(glottolog, RELEASE_ID)
     return records
+
+
+@pytest.fixture(scope="session")
+def countries(fixture_raw_dir):
+    from lae_pipeline.sources.worldbank import load_worldbank_countries
+    return load_worldbank_countries(fixture_raw_dir, "2026-12-19")

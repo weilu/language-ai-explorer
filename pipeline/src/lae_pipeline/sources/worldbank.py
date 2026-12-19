@@ -1,0 +1,56 @@
+"""World Bank country list and regions. The API has no release versions, so the
+retrieval date is the region version."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import requests
+
+from lae_pipeline.config import PipelineConfig
+from lae_pipeline.http import download
+from lae_pipeline.models import CountryRecord, FetchMeta
+from lae_pipeline.schema import SourceSchemaError
+
+SOURCE_ID = "worldbank"
+WB_URL = "https://api.worldbank.org/v2/country"
+AGGREGATES = "Aggregates"
+ROW_KEYS = ("id", "iso2Code", "name", "region")
+
+
+def _countries_path(raw_dir: Path, release: str) -> Path:
+    return raw_dir / SOURCE_ID / release / "countries.json"
+
+
+def fetch_worldbank_countries(session: requests.Session, cfg: PipelineConfig) -> list[FetchMeta]:
+    dest = _countries_path(cfg.raw_dir, cfg.release_id)
+    metas, rows, page, pages = [], [], 1, 1
+    while page <= pages:
+        url = f"{WB_URL}?format=json&per_page=400&page={page}"
+        meta = download(session, url, dest.parent / "pages" / f"page_{page}.json", SOURCE_ID)
+        header, page_rows = json.loads(meta.file_path.read_text())
+        pages = int(header["pages"])
+        rows.extend(page_rows)
+        metas.append(meta)
+        page += 1
+    dest.write_text(json.dumps([{"pages": 1, "total": len(rows)}, rows], ensure_ascii=False))
+    return metas
+
+
+def load_worldbank_countries(raw_dir: Path, release: str) -> list[CountryRecord]:
+    _, rows = json.loads(_countries_path(raw_dir, release).read_text(encoding="utf-8"))
+    if rows and (missing := set(ROW_KEYS) - set(rows[0])):
+        raise SourceSchemaError(f"{SOURCE_ID}: missing columns {sorted(missing)}")
+    return [
+        CountryRecord(
+            country_key=row["id"],
+            iso2=row["iso2Code"],
+            name=row["name"],
+            wb_region_code=row["region"]["id"],
+            # The API pads some region names with trailing spaces.
+            wb_region_name=row["region"]["value"].strip(),
+            region_version=release,
+        )
+        for row in rows
+        if row["region"]["value"].strip() != AGGREGATES
+    ]

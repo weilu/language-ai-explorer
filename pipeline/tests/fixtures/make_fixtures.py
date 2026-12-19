@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 from pathlib import Path
 
 FIXTURES_DIR = Path(__file__).parent
@@ -116,7 +117,26 @@ def _sample_names(names: list[dict], selected: set[str]) -> list[dict]:
     return [n for bucket in kept.values() for n in bucket]
 
 
-SLICERS = {"glottolog": slice_glottolog}
+WB_FIELDS = ("id", "iso2Code", "name", "region")
+WB_AGGREGATE_SAMPLE = "AFE"
+
+
+def slice_worldbank(raw: Path, release: str = "2026-12-19") -> None:
+    """World Bank rows for every ISO2 the fixture languages reference, plus one
+    aggregate row, so Glottolog ISO2s absent from the WB list stay absent."""
+    meta, rows = json.loads((raw / "worldbank" / release / "countries.json").read_text())
+    languages = _read(FIXTURES_DIR / "glottolog" / "v5.4" / "languages.csv")
+    iso2s = {c for r in languages if r["Level"] == "language" for c in r["Countries"].split(";") if c}
+    kept = [{k: row[k] for k in WB_FIELDS} for row in rows
+            if row["iso2Code"] in iso2s or row["id"] == WB_AGGREGATE_SAMPLE]
+    meta = meta | {"total": len(kept)}
+    dest = FIXTURES_DIR / "worldbank" / release / "countries.json"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    lines = ",\n".join(json.dumps(r, ensure_ascii=False) for r in kept)
+    dest.write_text(f"[{json.dumps(meta)},\n[\n{lines}\n]]\n", encoding="utf-8")
+
+
+SLICERS = {"glottolog": slice_glottolog, "worldbank": slice_worldbank}
 
 
 def main() -> None:

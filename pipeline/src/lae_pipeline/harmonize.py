@@ -2,7 +2,7 @@
 Glottocode (design spec sections 4.2-4.3)."""
 from __future__ import annotations
 
-from lae_pipeline.models import LanguageRecord, QAIssue
+from lae_pipeline.models import CountryLanguageRecord, CountryRecord, LanguageRecord, QAIssue
 from lae_pipeline.sources.glottolog import GlottologTables
 
 EXCLUDED_CATEGORIES = frozenset({"Sign_Language", "Unclassifiable", "Artificial_Language", "Bookkeeping"})
@@ -38,3 +38,26 @@ def build_languages(t: GlottologTables, release_id: str) -> tuple[list[LanguageR
     # No QA issues arise here yet; the signature matches the other builders so
     # build() can collect issues uniformly.
     return records, []
+
+
+def build_country_languages(
+    t: GlottologTables,
+    languages: list[LanguageRecord],
+    countries: list[CountryRecord],
+    release_id: str,
+) -> tuple[list[CountryLanguageRecord], list[QAIssue]]:
+    """Glottolog's country associations for in-scope languages. These say where a
+    language is spoken, not how many speakers it has there."""
+    iso3_by_iso2 = {c.iso2: c.country_key for c in countries}
+    glottolog_countries = dict(zip(t.languages["ID"], t.languages["Countries"]))
+    links, issues = [], []
+    for lang in languages:
+        if not lang.in_scope:
+            continue
+        for iso2 in filter(None, glottolog_countries.get(lang.language_key, "").split(";")):
+            if iso2 in iso3_by_iso2:
+                links.append(CountryLanguageRecord(iso3_by_iso2[iso2], lang.language_key, "glottolog", "glottolog"))
+            else:
+                issues.append(QAIssue(release_id, "glottolog", f"{lang.language_key}:{iso2}",
+                                      "country_not_in_wb_list", f"{lang.name} is associated with {iso2}"))
+    return links, issues

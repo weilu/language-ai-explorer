@@ -1,0 +1,52 @@
+import json
+
+import requests
+import responses
+
+from lae_pipeline.config import PipelineConfig
+from lae_pipeline.harmonize import build_country_languages
+from lae_pipeline.sources.worldbank import WB_URL, fetch_worldbank_countries
+
+RELEASE_ID = "test"
+
+
+def test_aggregates_excluded_and_region_names_stripped(countries):
+    keys = {c.country_key: c for c in countries}
+    assert "AFE" not in keys
+    cambodia = keys["KHM"]
+    assert (cambodia.iso2, cambodia.name) == ("KH", "Cambodia")
+    assert cambodia.wb_region_name == "East Asia & Pacific"
+    assert cambodia.region_version == "2026-12-19"
+
+
+def test_multi_country_language(glottolog, languages, countries):
+    links, _ = build_country_languages(glottolog, languages, countries, RELEASE_ID)
+    khmer = {link.country_key for link in links if link.language_key == "cent1989"}
+    assert khmer == {"KHM", "LAO", "THA", "VNM"}
+
+
+def test_unknown_iso2_goes_to_qa(glottolog, languages, countries):
+    links, qa = build_country_languages(glottolog, languages, countries, RELEASE_ID)
+    cook = [i for i in qa if i.identifier == "stan1293:CK"]
+    assert len(cook) == 1 and cook[0].issue_type == "country_not_in_wb_list"
+    assert all(link.country_key != "CK" for link in links)
+
+
+def test_out_of_scope_languages_have_no_links(glottolog, languages, countries):
+    links, _ = build_country_languages(glottolog, languages, countries, RELEASE_ID)
+    assert all(link.language_key != "cent2045" for link in links)  # extinct Jalaa, NG
+
+
+@responses.activate
+def test_fetch_follows_pages(tmp_path):
+    responses.get(WB_URL, match=[responses.matchers.query_param_matcher(
+        {"format": "json", "per_page": "400", "page": "1"})],
+        json=[{"page": 1, "pages": 2, "total": 2}, [{"id": "AAA"}]])
+    responses.get(WB_URL, match=[responses.matchers.query_param_matcher(
+        {"format": "json", "per_page": "400", "page": "2"})],
+        json=[{"page": 2, "pages": 2, "total": 2}, [{"id": "BBB"}]])
+    cfg = PipelineConfig(raw_dir=tmp_path, release_id="2026-12-19")
+    fetch_worldbank_countries(requests.Session(), cfg)
+    meta, rows = json.loads((tmp_path / "worldbank" / "2026-12-19" / "countries.json").read_text())
+    assert [r["id"] for r in rows] == ["AAA", "BBB"]
+    assert meta["total"] == 2
