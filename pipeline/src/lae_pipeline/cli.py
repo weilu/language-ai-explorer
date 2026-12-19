@@ -67,8 +67,8 @@ def _fetch(cfg: PipelineConfig, only: list[str] | None) -> None:
 
 
 def _validate(cfg: PipelineConfig, expect_mode: str | None) -> int:
-    floors = Floors() if cfg.mode == "production" else None
-    errors = validate_bundle(cfg.dist_dir / "data", expect_mode=expect_mode, floors=floors)
+    # Floors are applied by validate_bundle only when the bundle itself is a production bundle.
+    errors = validate_bundle(cfg.dist_dir / "data", expect_mode=expect_mode, floors=Floors())
     for error in errors:
         print(f"INVALID: {error}")
     if not errors:
