@@ -14,6 +14,7 @@ import pandas as pd
 
 from lae_pipeline.build import BuildResult
 from lae_pipeline.config import PipelineConfig
+from lae_pipeline.fsutil import replace_dir, write_parquet_atomic
 from lae_pipeline.http import sha256
 from lae_pipeline.sources.equate import EQUATE_MEASURES
 
@@ -191,18 +192,7 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
         "sources": sources,
         "files": files,
     })
-    previous = cfg.dist_dir / "data.previous"
-    if previous.exists():
-        shutil.rmtree(previous)
-    if final.exists():
-        final.rename(previous)
-    try:
-        out.rename(final)
-    except OSError:
-        if previous.exists():
-            previous.rename(final)
-        raise
-    shutil.rmtree(previous, ignore_errors=True)
+    replace_dir(out, final)
     # Recorded only once the bundle is actually in place.
     _append_release(cfg, build, built_at, files, dict(zip(registry["source_id"], registry["release_version"])))
     return final
@@ -265,4 +255,4 @@ def _append_release(cfg: PipelineConfig, build: BuildResult, built_at: str, file
                          "publish_status": "exported"}])
     if path.exists():
         row = pd.concat([pd.read_parquet(path), row])
-    row.to_parquet(path, index=False)
+    write_parquet_atomic(row, path)
