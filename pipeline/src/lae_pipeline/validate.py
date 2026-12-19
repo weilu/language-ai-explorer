@@ -130,8 +130,12 @@ def validate_bundle(dist_data: Path, *, expect_mode: str | None = None, floors: 
             errors.append(f"{rel} listed in manifest but missing")
         elif not path.is_file():
             errors.append(f"{rel} is not a file")
-        elif sha256(path) != digest:
-            errors.append(f"checksum mismatch for {rel}")
+        else:
+            try:
+                if sha256(path) != digest:
+                    errors.append(f"checksum mismatch for {rel}")
+            except OSError as exc:
+                errors.append(f"{rel} unreadable: {exc}")
     on_disk = {str(p.relative_to(dist_data)) for p in dist_data.rglob("*") if p.is_file()} - {"manifest.json"}
     errors += [f"{rel} present but not listed in manifest" for rel in sorted(on_disk - set(listed))]
     errors += [f"{rel} missing" for rel in CORE_FILES if not (dist_data / rel).exists()]
