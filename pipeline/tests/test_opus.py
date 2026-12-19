@@ -5,7 +5,7 @@ import requests
 import responses
 
 from lae_pipeline.config import PipelineConfig
-from lae_pipeline.sources.opus import API_URL, fetch_opus, load_opus, opus_code_to_iso3
+from lae_pipeline.sources.opus import API_URL, IncompleteSnapshotError, fetch_opus, load_opus, opus_code_to_iso3
 
 from conftest import FIXTURES, RELEASE_ID
 
@@ -106,3 +106,12 @@ def test_known_count_preferred_over_blank_for_duplicate_corpus(tmp_path, iso639,
     observations, _, _ = load_opus(tmp_path, DATE, iso639, languages, RELEASE_ID)
     [hausa] = [o for o in observations if o.language_key == "haus1257"]
     assert (hausa.value, hausa.missing_reason) == (0, None)
+
+
+def test_incomplete_snapshot_fails_closed(tmp_path, iso639, languages):
+    directory = tmp_path / "opus" / DATE
+    (directory / "pairs").mkdir(parents=True)
+    (directory / "languages.json").write_text(json.dumps({"languages": ["ha", "hau"]}))
+    (directory / "pairs" / "ha.json").write_text(json.dumps({"corpora": []}))
+    with pytest.raises(IncompleteSnapshotError, match="hau"):
+        load_opus(tmp_path, DATE, iso639, languages, RELEASE_ID)

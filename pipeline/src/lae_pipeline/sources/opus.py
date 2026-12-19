@@ -24,6 +24,10 @@ TARGET = "en"
 METHOD_VERSION = "opus-latest-sum-v1"
 
 
+class IncompleteSnapshotError(RuntimeError):
+    pass
+
+
 @dataclass(frozen=True)
 class OpusCorpus:
     corpus: str
@@ -85,6 +89,12 @@ def load_opus(
     codes = json.loads((directory / "languages.json").read_text())["languages"]
     issues = [QAIssue(release_id, SOURCE_ID, code, "opus_variant_skipped", "")
               for code in codes if not _is_bare(code) and not code.isdigit()]
+    # A partial snapshot (interrupted fetch) would understate totals silently.
+    missing = sorted(code for code in codes if _is_bare(code) and not (directory / "pairs" / f"{code}.json").exists())
+    if missing:
+        raise IncompleteSnapshotError(
+            f"{SOURCE_ID}: {len(missing)} listed codes have no pair file (e.g. {', '.join(missing[:5])}); "
+            "re-run `lae fetch --only opus`")
 
     by_iso3: dict[str, dict[tuple[str, str], OpusCorpus]] = defaultdict(dict)
     for path in sorted((directory / "pairs").glob("*.json")):
