@@ -136,7 +136,58 @@ def slice_worldbank(raw: Path, release: str = "2026-12-19") -> None:
     dest.write_text(f"[{json.dumps(meta)},\n[\n{lines}\n]]\n", encoding="utf-8")
 
 
-SLICERS = {"glottolog": slice_glottolog, "worldbank": slice_worldbank}
+FINEWEB2_COMMIT = "d0defb24f193bb9a5a11b8b14524a03c4858e1b6"
+BYOL_COMMIT = "54c7597b9588a55ed5a586723095c6f522458b36"
+# Codes outside the fixture languages that exercise QA paths: a macrolanguage
+# (fas) and a BYOL code with no language-level Glottolog row (ltg).
+EXTRA_SOURCE_CODES = {"fas", "ltg"}
+
+
+def _fixture_iso_codes() -> set[str]:
+    languages = _read(FIXTURES_DIR / "glottolog" / "v5.4" / "languages.csv")
+    return {r["ISO639P3code"] for r in languages if r["Level"] == "language" and r["ISO639P3code"]}
+
+
+def _slice_csv(src: Path, dest: Path, keep, **reader_kwargs) -> None:
+    with src.open(newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f, **reader_kwargs)
+        rows = [r for r in reader if keep(r)]
+        fieldnames = reader.fieldnames
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames, **reader_kwargs)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def slice_fineweb2(raw: Path) -> None:
+    codes = _fixture_iso_codes() | EXTRA_SOURCE_CODES
+    name = "fineweb2-language-distribution.csv"
+    _slice_csv(raw / "fineweb2" / FINEWEB2_COMMIT / name, FIXTURES_DIR / "fineweb2" / FINEWEB2_COMMIT / name,
+               lambda r: r["code"] in codes)
+
+
+def slice_byol(raw: Path) -> None:
+    codes = _fixture_iso_codes() | EXTRA_SOURCE_CODES
+    name = "language_digital_presence.csv"
+    _slice_csv(raw / "byol" / BYOL_COMMIT / name, FIXTURES_DIR / "byol" / BYOL_COMMIT / name,
+               lambda r: r["lang_code"] in codes)
+
+
+def slice_iso639(raw: Path, release: str = "2026-12-19") -> None:
+    codes = _fixture_iso_codes() | EXTRA_SOURCE_CODES
+    name = "iso-639-3.tab"
+    _slice_csv(raw / "iso639" / release / name, FIXTURES_DIR / "iso639" / release / name,
+               lambda r: r["Id"] in codes, delimiter="\t")
+
+
+SLICERS = {
+    "glottolog": slice_glottolog,
+    "worldbank": slice_worldbank,
+    "fineweb2": slice_fineweb2,
+    "byol": slice_byol,
+    "iso639": slice_iso639,
+}
 
 
 def main() -> None:

@@ -1,0 +1,57 @@
+subset,split,code,script,name,family,words,documents,utf8_bytes,utf8_bytes_human,parquet_bytes,parquet_bytes_human,bible_ratio,wiki_ratio
+amh_Ethi,train,amh,Ethi,Amharic,Afro-Asiatic,239936286,428373,2675147230,2.49GB,889721130,848.50MB,0.010,0.005
+amh_Ethi,test,amh,Ethi,Amharic,Afro-Asiatic,2292681,3973,25467074,24.29MB,8583199,8.19MB,-,-
+amh_Ethi_removed,train,amh,Ethi,Amharic,Afro-Asiatic,-,2138467,5513028864,5.13GB,2079478167,1.94GB,-,-
+fas_Arab,train,fas,Arab,Persian,Indo-European,39705799658,58843652,327079306116,304.62GB,102358723163,95.33GB,-,-
+fas_Arab,test,fas,Arab,Persian,Indo-European,29580060,43470,243542849,232.26MB,77844721,74.24MB,-,-
+fas_Arab_removed,train,fas,Arab,Persian,Indo-European,-,78775271,297866451186,277.41GB,88869755850,82.77GB,-,-
+fin_Latn,train,fin,Latn,Finnish,Uralic,20343096672,36710816,153578789445,143.03GB,66505424415,61.94GB,-,-
+fin_Latn,test,fin,Latn,Finnish,Uralic,16678284,30398,125911361,120.08MB,57195191,54.55MB,-,-
+fin_Latn_removed,train,fin,Latn,Finnish,Uralic,-,78978641,157658848015,146.83GB,67258162979,62.64GB,-,-
+hau_Latn,train,hau,Latn,Hausa,Afro-Asiatic,273435030,570004,1388541923,1.29GB,591066003,563.68MB,-,-
+hau_Latn,test,hau,Latn,Hausa,Afro-Asiatic,2702693,5579,13776953,13.14MB,6027145,5.75MB,-,-
+hau_Latn_removed,train,hau,Latn,Hausa,Afro-Asiatic,-,1848177,3051321109,2.84GB,1087946090,1.01GB,-,-
+ibo_Latn,train,ibo,Latn,Igbo,Niger-Congo,75573291,98785,396446133,378.08MB,150087770,143.13MB,0.034,0.007
+ibo_Latn,test,ibo,Latn,Igbo,Niger-Congo,792965,1134,4158132,3.97MB,1640530,1.56MB,-,-
+ibo_Latn_removed,train,ibo,Latn,Igbo,Niger-Congo,-,742488,622194912,593.37MB,310040655,295.68MB,-,-
+khm_Khmr,train,khm,Khmr,Khmer,Austro-Asiatic,667495692,1586460,9341656291,8.70GB,2281085209,2.12GB,-,-
+khm_Khmr,test,khm,Khmr,Khmer,Austro-Asiatic,6952198,16337,97118099,92.62MB,24178741,23.06MB,-,-
+khm_Khmr_removed,train,khm,Khmr,Khmer,Austro-Asiatic,-,3888478,23793567754,22.16GB,5267068374,4.91GB,-,-
+kin_Latn,train,kin,Latn,Kinyarwanda,Niger-Congo,127575978,326120,831837331,793.30MB,368115684,351.06MB,0.008,0.001
+kin_Latn,test,kin,Latn,Kinyarwanda,Niger-Congo,520385,1285,3392059,3.23MB,1557548,1.49MB,-,-
+kin_Latn_removed,train,kin,Latn,Kinyarwanda,Niger-Congo,-,24588990,776586113,740.61MB,2259400599,2.10GB,-,-
+kri_Latn,train,kri,Latn,Krio,Creole,31356,130,146571,143.14KB,73180,71.46KB,0.915,0.000
+kri_Latn,test,kri,Latn,Krio,Creole,63,1,328,328.00B,5828,5.69KB,-,-
+kri_Latn_removed,train,kri,Latn,Krio,Creole,-,8621,15267844,14.56MB,4945880,4.72MB,-,-
+lao_Laoo,train,lao,Laoo,Lao,Kra-Dai,189562362,359623,2327641306,2.17GB,591213659,563.83MB,0.000,0.003
+lao_Laoo,test,lao,Laoo,Lao,Kra-Dai,2091573,3965,25754330,24.56MB,6696175,6.39MB,-,-
+lao_Laoo_removed,train,lao,Laoo,Lao,Kra-Dai,-,384318,1685151103,1.57GB,439444227,419.09MB,-,-
+ltg_Latn,train,ltg,Latn,Latgalian,Indo-European,5252618,10010,32321727,30.82MB,15924791,15.19MB,0.000,0.023
+ltg_Latn,test,ltg,Latn,Latgalian,Indo-European,53481,110,330321,322.58KB,168853,164.90KB,-,-
+ltg_Latn_removed,train,ltg,Latn,Latgalian,Indo-European,-,1228155,1345827999,1.25GB,548122821,522.73MB,-,-
+men_Latn,train,men,Latn,Mende (Sierra Leone),Niger-Congo,440474,608,2062834,1.97MB,774177,756.03KB,0.993,0.000
+men_Latn,test,men,Latn,Mende (Sierra Leone),Niger-Congo,3837,9,17405,17.00KB,22766,22.23KB,-,-
+men_Latn_removed,train,men,Latn,Mende (Sierra Leone),Niger-Congo,-,623,703394,686.91KB,281657,275.06KB,-,-
+nya_Latn,train,nya,Latn,Nyanja,Niger-Congo,62633421,103045,417963769,398.60MB,167377220,159.62MB,0.083,0.002
+nya_Latn,test,nya,Latn,Nyanja,Niger-Congo,650080,1012,4325591,4.13MB,1759028,1.68MB,-,-
+nya_Latn_removed,train,nya,Latn,Nyanja,Niger-Congo,-,1109903,336839113,321.23MB,259858883,247.82MB,-,-
+pcm_Latn,train,pcm,Latn,Nigerian Pidgin,Creole,628561,1209,3416999,3.26MB,1522755,1.45MB,0.011,0.077
+pcm_Latn,test,pcm,Latn,Nigerian Pidgin,Creole,2728,6,13136,12.83KB,13635,13.32KB,-,-
+pcm_Latn_removed,train,pcm,Latn,Nigerian Pidgin,Creole,-,26415119,60296858989,56.16GB,24347976509,22.68GB,-,-
+spa_Latn,train,spa,Latn,Spanish,Indo-European,261523749595,441287261,1447166708770,1.32TB,637611323581,593.82GB,-,-
+spa_Latn,test,spa,Latn,Spanish,Indo-European,23741874,40970,131498727,125.41MB,59698497,56.93MB,-,-
+spa_Latn_removed,train,spa,Latn,Spanish,Indo-European,-,638414763,1598546038272,1.45TB,666747381321,620.96GB,-,-
+swh_Latn,train,swh,Latn,Swahili (individual language),Niger-Congo,569542024,1206300,3311669706,3.08GB,1428385709,1.33GB,-,-
+swh_Latn,test,swh,Latn,Swahili (individual language),Niger-Congo,5841716,12669,33954255,32.38MB,15153844,14.45MB,-,-
+swh_Latn_removed,train,swh,Latn,Swahili (individual language),Niger-Congo,-,2927199,5736259795,5.34GB,2404298547,2.24GB,-,-
+tem_Latn,train,tem,Latn,Timne,Niger-Congo,12583,21,63465,61.98KB,30127,29.42KB,0.762,0.000
+tem_Latn_removed,train,tem,Latn,Timne,Niger-Congo,-,46,130437,127.38KB,58251,56.89KB,-,-
+tha_Thai,train,tha,Thai,Thai,Kra-Dai,24662748945,35897202,299226473998,278.68GB,75060919293,69.91GB,-,-
+tha_Thai,test,tha,Thai,Thai,Kra-Dai,16512435,24037,199994162,190.73MB,51285472,48.91MB,-,-
+tha_Thai_removed,train,tha,Thai,Thai,Kra-Dai,-,84251869,494677769776,460.70GB,104561951351,97.38GB,-,-
+vie_Latn,train,vie,Latn,Vietnamese,Austro-Asiatic,50886874358,61064248,343416915256,319.83GB,130131724878,121.19GB,-,-
+vie_Latn,test,vie,Latn,Vietnamese,Austro-Asiatic,23610542,28276,159200507,151.83MB,61615389,58.76MB,-,-
+vie_Latn_removed,train,vie,Latn,Vietnamese,Austro-Asiatic,-,152315067,455392879061,424.12GB,178076042668,165.85GB,-,-
+yor_Latn,train,yor,Latn,Yoruba,Niger-Congo,58861990,79999,306731770,292.52MB,122318650,116.65MB,0.045,0.008
+yor_Latn,test,yor,Latn,Yoruba,Niger-Congo,559060,760,2939646,2.80MB,1194169,1.14MB,-,-
+yor_Latn_removed,train,yor,Latn,Yoruba,Niger-Congo,-,680440,916073457,873.64MB,415386623,396.14MB,-,-
