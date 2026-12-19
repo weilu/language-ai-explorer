@@ -138,7 +138,7 @@ def validate_bundle(dist_data: Path, *, expect_mode: str | None = None, floors: 
                 errors.append(f"{rel} unreadable: {exc}")
     on_disk = {str(p.relative_to(dist_data)) for p in dist_data.rglob("*") if p.is_file()} - {"manifest.json"}
     errors += [f"{rel} present but not listed in manifest" for rel in sorted(on_disk - set(listed))]
-    errors += [f"{rel} missing" for rel in CORE_FILES if not (dist_data / rel).exists()]
+    errors += [f"{rel} missing or not a file" for rel in CORE_FILES if not (dist_data / rel).is_file()]
     arrays = {rel: _load_array(dist_data, rel, errors) for rel in JSON_ARRAYS if (dist_data / rel).exists()}
 
     languages = arrays.get("languages.json", [])
