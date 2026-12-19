@@ -9,7 +9,7 @@ from pathlib import Path
 
 import requests
 
-from lae_pipeline.build import BuildResult, build
+from lae_pipeline.build import BuildResult, ModeMismatchError, build
 from lae_pipeline.config import PipelineConfig
 from lae_pipeline.export import export_bundle
 from lae_pipeline.sources import byol, fineweb2, glottolog, iso639, joshi, omt, opus, worldbank
@@ -86,7 +86,14 @@ def main(argv: list[str] | None = None) -> int:
         result = build(cfg)
         print(f"built release {result.release_id}: {len(result.tables)} tables, {result.qa_count} QA issues")
     elif args.command == "export":
-        print(f"exported {export_bundle(cfg, BuildResult.load(cfg))}")
+        release = BuildResult.load(cfg)
+        if args.mode is None:
+            cfg = dataclasses.replace(cfg, mode=release.mode)
+        try:
+            print(f"exported {export_bundle(cfg, release)}")
+        except ModeMismatchError as exc:
+            print(f"ERROR: {exc}")
+            return 1
     elif args.command == "validate":
         return _validate(cfg, args.expect_mode)
     elif args.command == "all":

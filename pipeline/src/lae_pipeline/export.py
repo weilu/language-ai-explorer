@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from lae_pipeline.build import BuildResult
+from lae_pipeline.build import BuildResult, ModeMismatchError
 from lae_pipeline.config import PipelineConfig
 from lae_pipeline.fsutil import replace_dir, write_parquet_atomic
 from lae_pipeline.http import sha256
@@ -98,6 +98,9 @@ def _notice(registry: pd.DataFrame) -> str:
 
 
 def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
+    if cfg.mode != build.mode:
+        raise ModeMismatchError(f"release {build.release_id} was built in {build.mode} mode; "
+                                f"refusing to export it as {cfg.mode}")
     t = {name: pd.read_parquet(path) for name, path in build.tables.items()}
     registry = t["source_registry"]
     allowed = set(registry.loc[registry["redistributable"], "source_id"])

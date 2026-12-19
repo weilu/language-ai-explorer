@@ -141,3 +141,47 @@ def test_checksum_valid_malformed_json_is_an_error(cli_dist, tmp_path, rel, text
     _rewrite(copy, rel, text)
     errors = validate_bundle(copy)
     assert errors and any(rel.split("/")[-1] in e or "languages.json" in e for e in errors)
+
+
+def test_orphan_detail_file_rejected(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    _rewrite(copy, "lang/orph1234.json", '{"equate": {"cc_gb": 1}}')
+    assert any("orph1234" in e for e in validate_bundle(copy))
+
+
+@pytest.mark.parametrize("bad_key", ["abcd1234\n", "abcd١٢٣٤"])
+def test_glottocode_pattern_is_strict(cli_dist, tmp_path, bad_key):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    languages = json.loads((copy / "languages.json").read_text())
+    languages[0]["key"] = bad_key
+    _rewrite(copy, "languages.json", json.dumps(languages))
+    assert any("invalid Glottocode" in e for e in validate_bundle(copy))
+
+
+@pytest.mark.parametrize("edit", [
+    lambda m: m.update(mode=[]),
+    lambda m: m["sources"][0].update(source_id=[]),
+])
+def test_wrongly_typed_manifest_values_reported_not_raised(cli_dist, tmp_path, edit):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    _edit_manifest(copy, edit)
+    assert validate_bundle(copy)
+
+
+def test_country_floor_counts_distinct_countries(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    countries = json.loads((copy / "countries.json").read_text())
+    _rewrite(copy, "countries.json", json.dumps([countries[0]] * 250))
+    _edit_manifest(copy, lambda m: m.update(mode="production"))
+    assert any("countries" in e for e in validate_bundle(copy, floors=Floors(languages=0, classified=0)))
+
+
+def test_fixture_mode_survives_separate_export(tmp_path):
+    common = ["--release-id", "test", "--snapshot-date", "2026-12-19", "--raw-dir", str(FIXTURES),
+              "--manual-dir", str(FIXTURES), "--reference-dir", str(FIXTURES / "reference"),
+              "--curated-dir", str(tmp_path / "curated"), "--dist-dir", str(tmp_path / "dist")]
+    assert main(["build", "--mode", "fixture", *common]) == 0
+    assert main(["export", *common]) == 0
+    manifest = json.loads((tmp_path / "dist" / "data" / "manifest.json").read_text())
+    assert manifest["mode"] == "fixture"
+    assert main(["export", "--mode", "production", *common]) == 1
