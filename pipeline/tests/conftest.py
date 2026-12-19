@@ -2,8 +2,13 @@ from pathlib import Path
 
 import pytest
 
+from lae_pipeline.classify import classify_languages
 from lae_pipeline.harmonize import build_languages
+from lae_pipeline.sources.byol import load_byol
+from lae_pipeline.sources.fineweb2 import load_fineweb2
 from lae_pipeline.sources.glottolog import load_glottolog
+from lae_pipeline.sources.iso639 import load_iso639
+from lae_pipeline.sources.worldbank import load_worldbank_countries
 
 FIXTURES = Path(__file__).parent / "fixtures"
 RELEASE_ID = "test"
@@ -27,7 +32,6 @@ def languages(glottolog):
 
 @pytest.fixture(scope="session")
 def countries(fixture_raw_dir):
-    from lae_pipeline.sources.worldbank import load_worldbank_countries
     return load_worldbank_countries(fixture_raw_dir, "2026-12-19")
 
 
@@ -37,23 +41,19 @@ BYOL_COMMIT = "54c7597b9588a55ed5a586723095c6f522458b36"
 
 @pytest.fixture(scope="session")
 def fineweb2(fixture_raw_dir):
-    from lae_pipeline.sources.fineweb2 import load_fineweb2
     return load_fineweb2(fixture_raw_dir, FINEWEB2_COMMIT)
 
 
 @pytest.fixture(scope="session")
 def byol(fixture_raw_dir):
-    from lae_pipeline.sources.byol import load_byol
     return load_byol(fixture_raw_dir, BYOL_COMMIT)
 
 
 @pytest.fixture(scope="session")
 def iso639(fixture_raw_dir):
-    from lae_pipeline.sources.iso639 import load_iso639
     return load_iso639(fixture_raw_dir, "2026-12-19")
 
 
 @pytest.fixture(scope="session")
 def classified(languages, fineweb2, byol, iso639):
-    from lae_pipeline.classify import classify_languages
     return classify_languages(languages, fineweb2, byol, iso639, RELEASE_ID)

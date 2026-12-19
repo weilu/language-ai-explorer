@@ -8,13 +8,13 @@ from pathlib import Path
 import requests
 
 from lae_pipeline.config import PipelineConfig
-from lae_pipeline.http import download
 from lae_pipeline.models import FetchMeta
 from lae_pipeline.schema import read_source_csv
+from lae_pipeline.sources.pinned import PinnedFile
 
 SOURCE_ID = "byol"
-FILE = "language_digital_presence.csv"
-URL = "https://raw.githubusercontent.com/microsoft/byol/{commit}/data/" + FILE
+FILE = PinnedFile(SOURCE_ID, "byol", "language_digital_presence.csv",
+                  "https://raw.githubusercontent.com/microsoft/byol/{version}/data/language_digital_presence.csv")
 COLUMNS = ("lang_code", "number_of_speakers", "corpus_size", "corpus_metric_used", "cluster_class", "family")
 
 
@@ -28,12 +28,11 @@ class ByolRow:
 
 
 def fetch_byol(session: requests.Session, cfg: PipelineConfig) -> list[FetchMeta]:
-    dest = cfg.raw_dir / SOURCE_ID / cfg.byol_commit / FILE
-    return [download(session, URL.format(commit=cfg.byol_commit), dest, SOURCE_ID)]
+    return [FILE.fetch(session, cfg.raw_dir, cfg.byol_commit)]
 
 
 def load_byol(raw_dir: Path, commit: str) -> dict[str, ByolRow]:
-    df = read_source_csv(raw_dir / SOURCE_ID / commit / FILE, COLUMNS, SOURCE_ID)
+    df = read_source_csv(FILE.path(raw_dir, commit), COLUMNS, SOURCE_ID)
     return {
         row.lang_code: ByolRow(
             iso639_3=row.lang_code,

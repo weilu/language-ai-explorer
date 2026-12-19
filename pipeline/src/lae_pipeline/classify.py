@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from lae_pipeline.models import ClassificationRecord, IndicatorObservation, LanguageRecord, QAIssue
+from lae_pipeline.observations import ObservationLog
 from lae_pipeline.qa import unmatched_code_issues
 from lae_pipeline.sources.byol import ByolRow
 from lae_pipeline.sources.fineweb2 import FineWeb2Language
@@ -20,7 +21,6 @@ TIER_UPPER_BOUNDS = (
 UNKNOWN = "unknown"
 # FineWeb2 excludes English (covered by FineWeb v1), so BYOL supplies its size.
 ENGLISH = "eng"
-NO_OBSERVATION = "no_observation"
 
 
 def tier_for(words: int | None) -> str:
@@ -57,12 +57,8 @@ def classify_languages(
     iso: Iso639Table,
     release_id: str,
 ) -> ClassifyResult:
-    classifications, observations, matched = [], [], set()
-
-    def observe(key: str, indicator: str, value, unit: str, source: str) -> None:
-        observations.append(IndicatorObservation(
-            key, indicator, value, unit, None, source, release_id,
-            None if value is not None else NO_OBSERVATION, METHOD_VERSION))
+    classifications, matched = [], set()
+    log = ObservationLog(release_id, METHOD_VERSION)
 
     for lang in languages:
         if not lang.in_scope:
@@ -81,11 +77,11 @@ def classify_languages(
             words, basis = None, None
         speakers = by.speakers if by else None
 
-        observe(lang.language_key, "fineweb2_words", fw.words if fw else None, "words", "fineweb2")
+        log.add(lang.language_key, "fineweb2_words", fw.words if fw else None, "words", "fineweb2")
         if basis == "byol_corpus_words":
-            observe(lang.language_key, "byol_corpus_words", words, "words", "byol")
-        observe(lang.language_key, "byol_speakers", speakers, "speakers", "byol")
-        observe(lang.language_key, "byol_cluster", by.cluster if by else None, "cluster_index", "byol")
+            log.add(lang.language_key, "byol_corpus_words", words, "words", "byol")
+        log.add(lang.language_key, "byol_speakers", speakers, "speakers", "byol")
+        log.add(lang.language_key, "byol_cluster", by.cluster if by else None, "cluster_index", "byol")
 
         reason = _unplotted_reason(words, speakers)
         classifications.append(ClassificationRecord(
@@ -101,4 +97,4 @@ def classify_languages(
 
     qa = (unmatched_code_issues(fineweb2, matched, "fineweb2", iso, release_id)
           + unmatched_code_issues(byol, matched, "byol", iso, release_id))
-    return ClassifyResult(classifications, observations, qa)
+    return ClassifyResult(classifications, log.rows, qa)

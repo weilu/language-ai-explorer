@@ -8,13 +8,13 @@ from pathlib import Path
 import requests
 
 from lae_pipeline.config import PipelineConfig
-from lae_pipeline.http import download
 from lae_pipeline.models import FetchMeta
 from lae_pipeline.schema import read_source_csv
+from lae_pipeline.sources.pinned import PinnedFile
 
 SOURCE_ID = "iso639_3"
-FILE = "iso-639-3.tab"
-URL = "https://iso639-3.sil.org/sites/iso639-3/files/downloads/" + FILE
+FILE = PinnedFile(SOURCE_ID, "iso639", "iso-639-3.tab",
+                  "https://iso639-3.sil.org/sites/iso639-3/files/downloads/iso-639-3.tab")
 COLUMNS = ("Id", "Part1", "Scope", "Ref_Name")
 MACROLANGUAGE = "M"
 
@@ -27,11 +27,11 @@ class Iso639Table:
 
 
 def fetch_iso639(session: requests.Session, cfg: PipelineConfig) -> list[FetchMeta]:
-    return [download(session, URL, cfg.raw_dir / "iso639" / cfg.release_id / FILE, SOURCE_ID)]
+    return [FILE.fetch(session, cfg.raw_dir, cfg.release_id)]
 
 
 def load_iso639(raw_dir: Path, release: str) -> Iso639Table:
-    df = read_source_csv(raw_dir / "iso639" / release / FILE, COLUMNS, SOURCE_ID, sep="\t")
+    df = read_source_csv(FILE.path(raw_dir, release), COLUMNS, SOURCE_ID, sep="\t")
     return Iso639Table(
         part1_to_part3={r.Part1: r.Id for r in df.itertuples(index=False) if r.Part1},
         macrolanguages=frozenset(df.loc[df["Scope"] == MACROLANGUAGE, "Id"]),

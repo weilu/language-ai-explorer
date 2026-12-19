@@ -9,6 +9,7 @@ import pandas as pd
 
 from lae_pipeline.models import IndicatorObservation, LanguageRecord, QAIssue
 from lae_pipeline.names import NameIndex
+from lae_pipeline.observations import ObservationLog
 from lae_pipeline.qa import unmatched_code_issues
 from lae_pipeline.sources.equate import EQUATE_MEASURES, SUBINDEX
 from lae_pipeline.sources.iso639 import Iso639Table
@@ -53,29 +54,23 @@ def build_reference_observations(
     release_id: str,
 ) -> tuple[list[IndicatorObservation], list[QAIssue]]:
     in_scope = {lang.language_key: lang for lang in languages if lang.in_scope}
-    observations: list[IndicatorObservation] = []
+    log = ObservationLog(release_id, METHOD_VERSION)
     issues: list[QAIssue] = []
-
-    def observe(key: str, indicator: str, value, unit: str, source: str,
-                missing_reason: str | None = None) -> None:
-        observations.append(IndicatorObservation(
-            key, indicator, value, unit, None, source, release_id, missing_reason, METHOD_VERSION))
 
     for row in equate.itertuples(index=False):
         if row.glottocode not in in_scope:
             issues.append(QAIssue(release_id, "equate", row.glottocode, "equate_out_of_scope", ""))
             continue
-        observe(row.glottocode, "equate_ai_resources", float(getattr(row, SUBINDEX)), "index_0_1", "equate")
+        log.add(row.glottocode, "equate_ai_resources", float(getattr(row, SUBINDEX)), "index_0_1", "equate")
         for measure in EQUATE_MEASURES:
             raw = getattr(row, measure)
             if measure == EARLIEST_MODEL_DATE:
                 missing = raw in ("", NO_DATE)
                 reason = ("no_models" if row.models_n in ("0", "0.0") else "no_observation") if missing else None
-                observe(row.glottocode, f"equate_{measure}", None if missing else raw[:10], "date", "equate",
+                log.add(row.glottocode, f"equate_{measure}", None if missing else raw[:10], "date", "equate",
                         reason)
             else:
-                observe(row.glottocode, f"equate_{measure}", float(raw) if raw != "" else None, measure,
-                        "equate", None if raw != "" else "no_observation")
+                log.add(row.glottocode, f"equate_{measure}", float(raw) if raw != "" else None, measure, "equate")
 
     joshi_by_language: dict[str, dict[int, list[str]]] = defaultdict(lambda: defaultdict(list))
     for name, klass in joshi:
@@ -92,7 +87,7 @@ def build_reference_observations(
             issues.append(QAIssue(release_id, "joshi2020", glottocode, "joshi_conflict",
                                   "; ".join(f"{k}: {', '.join(v)}" for k, v in sorted(classes.items()))))
         else:
-            observe(glottocode, "joshi_class", next(iter(classes)), "class_0_5", "joshi2020")
+            log.add(glottocode, "joshi_class", next(iter(classes)), "class_0_5", "joshi2020")
 
     by_iso = {lang.iso639_3: key for key, lang in in_scope.items() if lang.iso639_3}
     for source_id, indicator, levels, rank in (("nllb", "nllb2022_level", nllb, NLLB_RANK.__getitem__),
@@ -101,6 +96,6 @@ def build_reference_observations(
         issues.extend(conflicts)
         for code, level in collapsed.items():
             if code in by_iso:
-                observe(by_iso[code], indicator, level, "level", source_id)
+                log.add(by_iso[code], indicator, level, "level", source_id)
         issues.extend(unmatched_code_issues(collapsed, set(by_iso), source_id, iso, release_id))
-    return observations, issues
+    return log.rows, issues
