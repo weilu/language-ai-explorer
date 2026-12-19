@@ -1,0 +1,20 @@
+language,lang_code,country,number_of_speakers,corpus_size,corpus_metric_used,cluster_class,cluster_name,category,family,script_type
+Latgalian,ltg,Unknown,200000,5306099,words,0,Cluster 0,Indigenous,Indo-European,Latin
+Nigerian Pidgin,pcm,Unknown,2125000,631289,words,0,Cluster 0,Regional,Creole,Latin
+Mende (Sierra Leone),men,Unknown,2722400,444311,words,0,Cluster 0,Regional,Niger-Congo,Latin
+Krio,kri,Unknown,964200,31419,words,0,Cluster 0,Indigenous,Creole,Latin
+Timne,tem,Unknown,2124500,12583,words,0,Cluster 0,Regional,Niger-Congo,Latin
+Khmer,khm,Unknown,18994330,674447890,words,1,Cluster 1,Major Regional,Austro-Asiatic,Non-Latin
+Swahili (individual language),swh,Unknown,87160700,575383740,words,1,Cluster 1,Major Regional,Niger-Congo,Latin
+Amharic,amh,Unknown,60001030,242228967,words,1,Cluster 1,Major Regional,Afro-Asiatic,Non-Latin
+Lao,lao,Unknown,4650870,191653935,words,1,Cluster 1,Regional,Kra-Dai,Non-Latin
+Kinyarwanda,kin,Unknown,15297350,128096363,words,1,Cluster 1,Major Regional,Niger-Congo,Latin
+Igbo,ibo,Unknown,33715730,76366256,words,1,Cluster 1,Major Regional,Niger-Congo,Latin
+Nyanja,nya,Unknown,14507700,63283501,words,1,Cluster 1,Major Regional,Niger-Congo,Latin
+Yoruba,yor,Unknown,49883270,59421050,words,1,Cluster 1,Major Regional,Niger-Congo,Latin
+Vietnamese,vie,Unknown,96983550,50910484900,words,2,Cluster 2,Major Regional,Austro-Asiatic,Latin
+Persian,fas,Unknown,116065490,39735379718,words,2,Cluster 2,Major Global,Indo-European,Non-Latin
+Thai,tha,Unknown,71383530,24679261380,words,2,Cluster 2,Major Regional,Kra-Dai,Non-Latin
+Finnish,fin,Unknown,5615740,20359774956,words,2,Cluster 2,Regional,Uralic,Latin
+English,eng,Unknown,1527921460,7953468226848,words,3,Cluster 3,Major Global,Germanic,Latin
+Spanish,spa,Unknown,558462490,261547491469,words,3,Cluster 3,Major Global,Indo-European,Latin
