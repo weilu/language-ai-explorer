@@ -120,3 +120,14 @@ def test_failed_rebuild_keeps_previous_tables(fixture_config, tmp_path, monkeypa
         build(cfg)
     monkeypatch.undo()
     assert {name: path.read_bytes() for name, path in first.tables.items()} == before
+
+
+def test_rebuild_keeps_history_after_interrupted_promotion(fixture_config, tmp_path):
+    cfg = dataclasses.replace(fixture_config, curated_dir=tmp_path / "curated")
+    first = build(cfg)
+    history = first.tables["qa_issues"].parent / "publication_releases.parquet"
+    pd.DataFrame([{"release_id": "test", "publish_status": "exported"}]).to_parquet(history)
+    release_dir = history.parent
+    release_dir.rename(release_dir.with_name(release_dir.name + ".previous"))  # simulated crash
+    build(cfg)
+    assert pd.read_parquet(history)["publish_status"].tolist() == ["exported"]

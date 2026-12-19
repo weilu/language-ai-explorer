@@ -8,10 +8,23 @@ from pathlib import Path
 import pandas as pd
 
 
+def _backup(final: Path) -> Path:
+    return final.with_name(final.name + ".previous")
+
+
+def recover_dir(final: Path) -> None:
+    """Undoes a promotion interrupted after final was moved aside: the backup
+    is then the only good copy and must be restored, not deleted."""
+    backup = _backup(final)
+    if backup.exists() and not final.exists():
+        backup.rename(final)
+
+
 def replace_dir(staging: Path, final: Path) -> None:
     """Moves staging into final's place, restoring the previous final if the
     move fails."""
-    backup = final.with_name(final.name + ".previous")
+    recover_dir(final)
+    backup = _backup(final)
     if backup.exists():
         shutil.rmtree(backup)
     if final.exists():

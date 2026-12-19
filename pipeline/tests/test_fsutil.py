@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from lae_pipeline.fsutil import replace_dir, write_parquet_atomic
+from lae_pipeline.fsutil import recover_dir, replace_dir, write_parquet_atomic
 
 
 def test_replace_dir_restores_previous_on_failure(tmp_path, monkeypatch):
@@ -48,3 +48,17 @@ def test_write_parquet_atomic_keeps_original_on_failure(tmp_path, monkeypatch):
         write_parquet_atomic(pd.DataFrame({"a": [1, 2]}), path)
     monkeypatch.setattr(pd.DataFrame, "to_parquet", real)
     assert pd.read_parquet(path)["a"].tolist() == [1]
+
+
+def test_interrupted_promotion_is_recovered_on_next_run(tmp_path):
+    final, staging = tmp_path / "release", tmp_path / "release.staging"
+    backup = tmp_path / "release.previous"
+    backup.mkdir()  # a crash left only the backup behind
+    (backup / "history.parquet").write_text("records")
+    recover_dir(final)
+    assert (final / "history.parquet").read_text() == "records" and not backup.exists()
+    staging.mkdir()
+    (staging / "new.txt").write_text("new")
+    backup.mkdir()  # crash again, this time with the final dir present: the backup is stale
+    replace_dir(staging, final)
+    assert (final / "new.txt").exists() and not backup.exists()
