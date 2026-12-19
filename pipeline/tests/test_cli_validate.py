@@ -4,6 +4,7 @@ import shutil
 
 import pytest
 
+from lae_pipeline import validate as validate_module
 from lae_pipeline.cli import main
 from lae_pipeline.validate import Floors, validate_bundle
 
@@ -261,3 +262,16 @@ def test_detail_key_must_match_filename(cli_dist, tmp_path):
     detail = json.loads((copy / "lang" / "cent1989.json").read_text())
     _rewrite(copy, "lang/cent1989.json", json.dumps(detail | {"key": "stan1293"}))
     assert any("cent1989" in e and "stan1293" in e for e in validate_bundle(copy))
+
+
+def test_unreadable_inventory_file_reported(cli_dist, tmp_path, monkeypatch):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    real = validate_module.sha256
+
+    def deny(path):
+        if path.name == "regions.json":
+            raise PermissionError("denied")
+        return real(path)
+
+    monkeypatch.setattr(validate_module, "sha256", deny)
+    assert any("regions.json" in e and "unreadable" in e for e in validate_bundle(copy))
