@@ -1,0 +1,12 @@
+{
+  "source": "NLLB Team (2022). No Language Left Behind: Scaling Human-Centered Machine Translation. arXiv:2207.04672, Table 1.",
+  "license": "CC BY-SA 4.0",
+  "pdf_url": "https://arxiv.org/pdf/2207.04672v3",
+  "pdf_sha256": "2e5c7cc19c5d99bf60b19a94333dbc4dd82425e1f3d8d1f05cc0587ad3b0b124",
+  "extracted_at": "2026-12-19T13:23:28.494004+00:00",
+  "method": "pdftotext -layout, regex over rows starting with a lang_Script code",
+  "rows": 204,
+  "high": 54,
+  "low": 150,
+  "level_definition": "Low = fewer than 1M publicly available parallel sentences with any other language (paper section 2)."
+}

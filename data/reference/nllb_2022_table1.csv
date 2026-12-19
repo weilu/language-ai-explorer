@@ -1,0 +1,205 @@
+code,language,level
+ace_Arab,Acehnese,Low
+ace_Latn,Acehnese,Low
+acm_Arab,Mesopotamian Arabic,Low
+acq_Arab,Taʽizzi-Adeni Arabic,Low
+aeb_Arab,Tunisian Arabic,Low
+afr_Latn,Afrikaans,High
+ajp_Arab,South Levantine Arabic,Low
+aka_Latn,Akan,Low
+amh_Ethi,Amharic,Low
+apc_Arab,North Levantine Arabic,Low
+arb_Arab,Modern Standard Arabic,High
+arb_Latn,Modern Standard Arabic,Low
+ars_Arab,Najdi Arabic,Low
+ary_Arab,Moroccan Arabic,Low
+arz_Arab,Egyptian Arabic,Low
+asm_Beng,Assamese,Low
+ast_Latn,Asturian,Low
+awa_Deva,Awadhi,Low
+ayr_Latn,Central Aymara,Low
+azb_Arab,South Azerbaijani,Low
+azj_Latn,North Azerbaijani,Low
+bak_Cyrl,Bashkir,Low
+bam_Latn,Bambara,Low
+ban_Latn,Balinese,Low
+bel_Cyrl,Belarusian,Low
+bem_Latn,Bemba,Low
+ben_Beng,Bengali,High
+bho_Deva,Bhojpuri,Low
+bjn_Arab,Banjar,Low
+bjn_Latn,Banjar,Low
+bod_Tibt,Standard Tibetan,Low
+bos_Latn,Bosnian,High
+bug_Latn,Buginese,Low
+bul_Cyrl,Bulgarian,High
+cat_Latn,Catalan,High
+ceb_Latn,Cebuano,Low
+ces_Latn,Czech,High
+cjk_Latn,Chokwe,Low
+ckb_Arab,Central Kurdish,Low
+crh_Latn,Crimean Tatar,Low
+cym_Latn,Welsh,Low
+dan_Latn,Danish,High
+deu_Latn,German,High
+dik_Latn,Southwestern Dinka,Low
+dyu_Latn,Dyula,Low
+dzo_Tibt,Dzongkha,Low
+ell_Grek,Greek,High
+eng_Latn,English,High
+epo_Latn,Esperanto,Low
+est_Latn,Estonian,High
+eus_Latn,Basque,High
+ewe_Latn,Ewe,Low
+fao_Latn,Faroese,Low
+fij_Latn,Fijian,Low
+fin_Latn,Finnish,High
+fon_Latn,Fon,Low
+fra_Latn,French,High
+fur_Latn,Friulian,Low
+fuv_Latn,Nigerian Fulfulde,Low
+gla_Latn,Scottish Gaelic,Low
+gle_Latn,Irish,Low
+glg_Latn,Galician,Low
+grn_Latn,Guarani,Low
+guj_Gujr,Gujarati,Low
+hat_Latn,Haitian Creole,Low
+hau_Latn,Hausa,Low
+heb_Hebr,Hebrew,High
+hin_Deva,Hindi,High
+hne_Deva,Chhattisgarhi,Low
+hrv_Latn,Croatian,High
+hun_Latn,Hungarian,High
+hye_Armn,Armenian,Low
+ibo_Latn,Igbo,Low
+ilo_Latn,Ilocano,Low
+ind_Latn,Indonesian,High
+isl_Latn,Icelandic,High
+ita_Latn,Italian,High
+jav_Latn,Javanese,Low
+jpn_Jpan,Japanese,High
+kab_Latn,Kabyle,Low
+kac_Latn,Jingpho,Low
+kam_Latn,Kamba,Low
+kan_Knda,Kannada,Low
+kas_Arab,Kashmiri,Low
+kas_Deva,Kashmiri,Low
+kat_Geor,Georgian,Low
+knc_Arab,Central Kanuri,Low
+knc_Latn,Central Kanuri,Low
+kaz_Cyrl,Kazakh,High
+kbp_Latn,Kabiyè,Low
+kea_Latn,Kabuverdianu,Low
+khm_Khmr,Khmer,Low
+kik_Latn,Kikuyu,Low
+kin_Latn,Kinyarwanda,Low
+kir_Cyrl,Kyrgyz,Low
+kmb_Latn,Kimbundu,Low
+kmr_Latn,Northern Kurdish,Low
+kon_Latn,Kikongo,Low
+kor_Hang,Korean,High
+lao_Laoo,Lao,Low
+lij_Latn,Ligurian,Low
+lim_Latn,Limburgish,Low
+lin_Latn,Lingala,Low
+lit_Latn,Lithuanian,High
+lmo_Latn,Lombard,Low
+ltg_Latn,Latgalian,Low
+ltz_Latn,Luxembourgish,Low
+lua_Latn,Luba-Kasai,Low
+lug_Latn,Ganda,Low
+luo_Latn,Luo,Low
+lus_Latn,Mizo,Low
+lvs_Latn,Standard Latvian,High
+mag_Deva,Magahi,Low
+mai_Deva,Maithili,Low
+mal_Mlym,Malayalam,Low
+mar_Deva,Marathi,Low
+min_Arab,Minangkabau,Low
+min_Latn,Minangkabau,Low
+mkd_Cyrl,Macedonian,High
+plt_Latn,Plateau Malagasy,Low
+mlt_Latn,Maltese,High
+mni_Beng,Meitei,Low
+khk_Cyrl,Halh Mongolian,Low
+mos_Latn,Mossi,Low
+mri_Latn,Maori,Low
+mya_Mymr,Burmese,Low
+nld_Latn,Dutch,High
+nno_Latn,Norwegian Nynorsk,Low
+nob_Latn,Norwegian Bokmål,Low
+npi_Deva,Nepali,Low
+nso_Latn,Northern Sotho,Low
+nus_Latn,Nuer,Low
+nya_Latn,Nyanja,Low
+oci_Latn,Occitan,Low
+gaz_Latn,West Central Oromo,Low
+ory_Orya,Odia,Low
+pag_Latn,Pangasinan,Low
+pan_Guru,Eastern Panjabi,Low
+pap_Latn,Papiamento,Low
+pes_Arab,Western Persian,High
+pol_Latn,Polish,High
+por_Latn,Portuguese,High
+prs_Arab,Dari,Low
+pbt_Arab,Southern Pashto,Low
+quy_Latn,Ayacucho Quechua,Low
+ron_Latn,Romanian,High
+run_Latn,Rundi,Low
+rus_Cyrl,Russian,High
+sag_Latn,Sango,Low
+san_Deva,Sanskrit,Low
+sat_Olck,Santali,Low
+scn_Latn,Sicilian,Low
+shn_Mymr,Shan,Low
+sin_Sinh,Sinhala,Low
+slk_Latn,Slovak,High
+slv_Latn,Slovenian,High
+smo_Latn,Samoan,Low
+sna_Latn,Shona,Low
+snd_Arab,Sindhi,Low
+som_Latn,Somali,Low
+sot_Latn,Southern Sotho,High
+spa_Latn,Spanish,High
+als_Latn,Tosk Albanian,High
+srd_Latn,Sardinian,Low
+srp_Cyrl,Serbian,Low
+ssw_Latn,Swati,Low
+sun_Latn,Sundanese,Low
+swe_Latn,Swedish,High
+swh_Latn,Swahili,High
+szl_Latn,Silesian,Low
+tam_Taml,Tamil,Low
+tat_Cyrl,Tatar,Low
+tel_Telu,Telugu,Low
+tgk_Cyrl,Tajik,Low
+tgl_Latn,Tagalog,High
+tha_Thai,Thai,High
+tir_Ethi,Tigrinya,Low
+taq_Latn,Tamasheq,Low
+taq_Tfng,Tamasheq,Low
+tpi_Latn,Tok Pisin,Low
+tsn_Latn,Tswana,High
+tso_Latn,Tsonga,Low
+tuk_Latn,Turkmen,Low
+tum_Latn,Tumbuka,Low
+tur_Latn,Turkish,High
+twi_Latn,Twi,Low
+tzm_Tfng,Central Atlas Tamazight,Low
+uig_Arab,Uyghur,Low
+ukr_Cyrl,Ukrainian,High
+umb_Latn,Umbundu,Low
+urd_Arab,Urdu,Low
+uzn_Latn,Northern Uzbek,High
+vec_Latn,Venetian,Low
+vie_Latn,Vietnamese,High
+war_Latn,Waray,Low
+wol_Latn,Wolof,Low
+xho_Latn,Xhosa,High
+ydd_Hebr,Eastern Yiddish,Low
+yor_Latn,Yoruba,Low
+yue_Hant,Yue Chinese,Low
+zho_Hans,Chinese,High
+zho_Hant,Chinese,High
+zsm_Latn,Standard Malay,High
+zul_Latn,Zulu,High
