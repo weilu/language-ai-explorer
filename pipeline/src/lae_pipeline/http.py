@@ -21,7 +21,7 @@ class FetchError(RuntimeError):
     pass
 
 
-def _sha256(path: Path) -> str:
+def sha256(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -36,7 +36,7 @@ def _load_manifest(directory: Path) -> dict[str, dict]:
     return {entry["file_path"]: entry for entry in json.loads(path.read_text())}
 
 
-def _record(meta: FetchMeta) -> None:
+def record(meta: FetchMeta) -> None:
     directory = meta.file_path.parent
     manifest = _load_manifest(directory)
     entry = asdict(meta) | {"file_path": meta.file_path.name}
@@ -53,7 +53,7 @@ def atomic_write(path: Path, text: str) -> None:
 def _from_manifest(dest: Path, url: str, source_id: str) -> FetchMeta | None:
     entry = _load_manifest(dest.parent).get(dest.name)
     if (entry is None or entry["url"] != url or entry["source_id"] != source_id
-            or not dest.exists() or _sha256(dest) != entry["sha256"]):
+            or not dest.exists() or sha256(dest) != entry["sha256"]):
         return None
     return FetchMeta(**(entry | {"file_path": dest}))
 
@@ -95,11 +95,11 @@ def download(
                     source_id=source_id,
                     url=url,
                     retrieved_at=datetime.now(timezone.utc).isoformat(),
-                    sha256=_sha256(dest),
+                    sha256=sha256(dest),
                     file_path=dest,
                     http_status=response.status_code,
                 )
-                _record(meta)
+                record(meta)
                 return meta
             if response.status_code < 500:
                 raise FetchError(f"{source_id}: HTTP {response.status_code} for {url}")

@@ -19,10 +19,10 @@ from lae_pipeline.sources.equate import EQUATE_MEASURES
 
 SCHEMA_VERSION = "1"
 WITHHELD = "not_licensed_for_publication"
-# Bundle field -> source whose licence governs it.
+# Sources confined to specific fields, which can be withheld field by field.
+# Every other source feeds tiers, aggregates or shared detail, so the export
+# refuses to run if one of them is not redistributable.
 FIELD_SOURCES = {
-    "words": "fineweb2",
-    "speakers": "byol",
     "opus_pairs": "opus",
     "joshi_class": "joshi2020",
     "nllb2022_level": "nllb2022",
@@ -39,6 +39,10 @@ INDICATOR_FIELDS = {
 }
 SHARE_ALIKE = ("CC BY-SA 4.0 (Attribution-ShareAlike): derived data published here from this source is "
                "shared under the same licence. https://creativecommons.org/licenses/by-sa/4.0/")
+
+
+class UnpublishableSourceError(RuntimeError):
+    pass
 
 
 def _clean(value):
@@ -84,7 +88,16 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
     t = {name: pd.read_parquet(path) for name, path in build.tables.items()}
     registry = t["source_registry"]
     allowed = set(registry.loc[registry["redistributable"], "source_id"])
-    withheld = {field: WITHHELD for field, source in FIELD_SOURCES.items() if source not in allowed}
+    blocked = set(registry["source_id"]) - allowed
+    unwithholdable = blocked - set(FIELD_SOURCES.values())
+    if unwithholdable:
+        raise UnpublishableSourceError(
+            f"sources {sorted(unwithholdable)} are not redistributable and feed shared outputs; refusing to export")
+    withheld = {field: WITHHELD for field, source in FIELD_SOURCES.items() if source in blocked}
+    if "opus" in blocked:
+        withheld["lang.opus_corpora"] = WITHHELD
+    if "equate" in blocked:
+        withheld["lang.equate"] = WITHHELD
 
     out = cfg.dist_dir / "data"
     if out.exists():
@@ -98,6 +111,10 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
     for row in t["country_languages"].itertuples(index=False):
         countries_of[row.language_key].append(row.country_key)
     names = dict(zip(t["languages"]["language_key"], t["languages"]["name"]))
+    # Ancestor nodes (families, subgroups) are not language rows; their names
+    # travel with each language's classification path.
+    for path, path_names in zip(t["languages"]["classification_path"], t["languages"]["classification_names"]):
+        names.update(zip(path, path_names))
 
     language_rows = []
     for lang in languages.itertuples(index=False):
@@ -114,8 +131,8 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
         language_rows.append(row)
     _write_json(out / "languages.json", language_rows)
 
-    population = t["country_population_indicator"].set_index("country_key")
-    aggregates = t["country_aggregates"].set_index("geo_key")
+    population = _indexed(t["country_population_indicator"], "country_key")
+    aggregates = _indexed(t["country_aggregates"], "geo_key")
     country_rows = []
     for c in t["countries"].itertuples(index=False):
         pop = population.loc[c.country_key] if c.country_key in population.index else None
@@ -137,7 +154,7 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
     _write_json(out / "regions.json", [
         {"key": r.geo_key, "name": region_names.get(r.geo_key, r.geo_key), "countries": sorted(members[r.geo_key]),
          "languages_total": _clean(r.languages_total), "low_share": _clean(r.low_share)}
-        for r in t["region_aggregates"].itertuples(index=False)])
+        for r in t["region_aggregates"].itertuples(index=False)] if not t["region_aggregates"].empty else [])
 
     _write_json(out / "sources.json", [{k: _clean(v) for k, v in row.items()}
                                        for row in registry.to_dict("records")])
@@ -146,7 +163,7 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
         {"source_id": s, "issue_type": i, "count": int(n)}
         for (s, i), n in qa.groupby(["source_id", "issue_type"]).size().items()] if not qa.empty else [])
 
-    _write_language_details(out, t, languages, names, observations, "equate_ai_resources" in withheld)
+    _write_language_details(out, t, languages, names, observations, blocked)
     (out / "NOTICE.md").write_text(_notice(registry), encoding="utf-8")
 
     files = {str(p.relative_to(out)): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -158,15 +175,20 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
         "sources": [{k: _clean(v) for k, v in row.items()} for row in registry.to_dict("records")],
         "files": files,
     })
-    _append_release(cfg, build, built_at, files)
+    _append_release(cfg, build, built_at, files, dict(zip(registry["source_id"], registry["release_version"])))
     return out
 
 
+def _indexed(df: pd.DataFrame, column: str) -> pd.DataFrame:
+    """An index lookup that tolerates an empty table written without columns."""
+    return df.set_index(column) if column in df.columns else pd.DataFrame()
+
+
 def _write_language_details(out: Path, t: dict[str, pd.DataFrame], languages: pd.DataFrame,
-                            names: dict[str, str], observations: dict, equate_withheld: bool) -> None:
+                            names: dict[str, str], observations: dict, blocked: set[str]) -> None:
     def grouped(name: str, column: str = "language_key") -> dict[str, pd.DataFrame]:
         df = t[name]
-        return dict(tuple(df.groupby(column))) if not df.empty else {}
+        return dict(tuple(df.groupby(column))) if column in df.columns else {}
 
     scripts, corpora, census = grouped("fineweb2_scripts"), grouped("opus_corpora"), \
         grouped("census_language_population")
@@ -179,12 +201,13 @@ def _write_language_details(out: Path, t: dict[str, pd.DataFrame], languages: pd
         detail = {
             "key": key,
             "aes_status": lang.aes_status,
-            "classification_path": [names.get(g, g) for g in lang.classification_path],
+            "classification_path": list(lang.classification_names),
             "scripts": {r.script: int(r.words) for r in scripts[key].itertuples()} if key in scripts else {},
             "byol_cluster": obs.get("byol_cluster"),
-            "opus_corpora": [{k: _clean(v) for k, v in r.items() if k != "language_key"}
-                             for r in corpora[key].to_dict("records")] if key in corpora else [],
-            "equate": None if equate_withheld else {m: obs.get(f"equate_{m}") for m in EQUATE_MEASURES},
+            "opus_corpora": None if "opus" in blocked else
+            [{k: _clean(v) for k, v in r.items() if k != "language_key"} for r in corpora[key].to_dict("records")]
+            if key in corpora else [],
+            "equate": None if "equate" in blocked else {m: obs.get(f"equate_{m}") for m in EQUATE_MEASURES},
             "similarity": {metric: [{"key": r.target_key, "name": names.get(r.target_key, r.target_key),
                                      "distance": r.distance, "shared_features": int(r.shared_features),
                                      "total_features": int(r.total_features)} for r in g.itertuples()]
@@ -200,10 +223,12 @@ def _write_language_details(out: Path, t: dict[str, pd.DataFrame], languages: pd
         _write_json(out / "lang" / f"{key}.json", detail)
 
 
-def _append_release(cfg: PipelineConfig, build: BuildResult, built_at: str, files: dict[str, str]) -> None:
+def _append_release(cfg: PipelineConfig, build: BuildResult, built_at: str, files: dict[str, str],
+                    source_versions: dict[str, str]) -> None:
     path = cfg.curated_dir / build.release_id / "publication_releases.parquet"
     row = pd.DataFrame([{"release_id": build.release_id, "built_at": built_at, "mode": cfg.mode,
-                         "schema_version": SCHEMA_VERSION, "checksums": json.dumps(files),
+                         "schema_version": SCHEMA_VERSION, "source_versions": json.dumps(source_versions),
+                         "checksums": json.dumps(files),
                          "publish_status": "exported"}])
     if path.exists():
         row = pd.concat([pd.read_parquet(path), row])
