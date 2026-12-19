@@ -41,10 +41,10 @@ def _record(meta: FetchMeta) -> None:
     manifest = _load_manifest(directory)
     entry = asdict(meta) | {"file_path": meta.file_path.name}
     manifest[entry["file_path"]] = entry
-    _atomic_write(directory / MANIFEST, json.dumps(list(manifest.values()), indent=2))
+    atomic_write(directory / MANIFEST, json.dumps(list(manifest.values()), indent=2))
 
 
-def _atomic_write(path: Path, text: str) -> None:
+def atomic_write(path: Path, text: str) -> None:
     tmp = path.with_suffix(path.suffix + ".part")
     tmp.write_text(text)
     tmp.replace(path)

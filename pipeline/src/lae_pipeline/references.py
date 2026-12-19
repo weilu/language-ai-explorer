@@ -10,7 +10,9 @@ import pandas as pd
 from lae_pipeline.models import IndicatorObservation, LanguageRecord, QAIssue
 from lae_pipeline.names import NameIndex
 from lae_pipeline.observations import ObservationLog
+from lae_pipeline.qa import unmatched_code_issues
 from lae_pipeline.sources.equate import EQUATE_MEASURES, SUBINDEX
+from lae_pipeline.sources.iso639 import Iso639Table
 
 METHOD_VERSION = "source-reported"
 EARLIEST_MODEL_DATE = "models_earliest_date"
@@ -43,6 +45,7 @@ def _per_language_level(levels: dict[str, str], rank, source_id: str,
 def build_reference_observations(
     languages: list[LanguageRecord],
     name_index: NameIndex,
+    iso: Iso639Table,
     equate: pd.DataFrame,
     joshi: list[tuple[str, int]],
     nllb: dict[str, str],
@@ -80,7 +83,8 @@ def build_reference_observations(
                                                ("omt", "omt_level", omt, _omt_rank)):
         collapsed, conflicts = _per_language_level(levels, rank, source_id, release_id)
         issues.extend(conflicts)
-        for iso, level in collapsed.items():
-            if iso in by_iso:
-                log.add(by_iso[iso], indicator, level, "level", source_id)
+        for code, level in collapsed.items():
+            if code in by_iso:
+                log.add(by_iso[code], indicator, level, "level", source_id)
+        issues.extend(unmatched_code_issues(collapsed, set(by_iso), source_id, iso, release_id))
     return log.rows, issues

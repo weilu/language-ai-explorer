@@ -62,3 +62,22 @@ def test_schema_guard_checks_nested_region_on_every_row(tmp_path):
     path.write_text(json.dumps([{"pages": 1}, rows]))
     with pytest.raises(SourceSchemaError, match=r"worldbank.*region\.value"):
         load_worldbank_countries(tmp_path, "r")
+
+
+@responses.activate
+def test_refetch_failure_keeps_previous_snapshot(tmp_path, monkeypatch):
+    responses.get(WB_URL, json=[{"page": 1, "pages": 1, "total": 1}, [{"id": "AAA"}]])
+    cfg = PipelineConfig(raw_dir=tmp_path, release_id="r")
+    fetch_worldbank_countries(requests.Session(), cfg)
+    snapshot = tmp_path / "worldbank" / "r" / "countries.json"
+    original = snapshot.read_text()
+
+    def fail_midway(self, data, *args, **kwargs):
+        self.open("w").close()
+        raise OSError("disk full")
+
+    monkeypatch.setattr("pathlib.Path.write_text", fail_midway)
+    with pytest.raises(OSError):
+        fetch_worldbank_countries(requests.Session(), cfg)
+    monkeypatch.undo()
+    assert snapshot.read_text() == original
