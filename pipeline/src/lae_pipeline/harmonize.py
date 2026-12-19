@@ -36,6 +36,7 @@ def build_languages(t: GlottologTables, release_id: str) -> tuple[list[LanguageR
             family_name=family_names.get(row.Family_ID, ISOLATE) if row.Family_ID else ISOLATE,
             macroarea=row.Macroarea or None,
             classification_path=tuple(t.classification.get(row.ID, ())),
+            classification_names=tuple(family_names.get(g, g) for g in t.classification.get(row.ID, ())),
             aes_status=AES_LABELS.get(t.aes.get(row.ID, "")),
             in_scope=reason is None,
             scope_exclusion_reason=reason,

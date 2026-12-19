@@ -5,7 +5,7 @@ import json
 import pandas as pd
 import pytest
 
-from lae_pipeline.export import export_bundle
+from lae_pipeline.export import UnpublishableSourceError, export_bundle
 
 
 @pytest.fixture(scope="module")
@@ -45,18 +45,56 @@ def test_equate_published_with_attribution(bundle):
     assert "CC BY-SA 4.0" in notice and "ShareAlike" in notice
 
 
-def test_non_redistributable_source_withheld(fixture_config, built_release, tmp_path):
-    registry = pd.read_parquet(built_release.tables["source_registry"])
-    registry.loc[registry["source_id"] == "equate", "redistributable"] = False
-    patched = tmp_path / "source_registry.parquet"
-    registry.to_parquet(patched, index=False)
-    release = dataclasses.replace(built_release, tables={**built_release.tables, "source_registry": patched})
+def _export_with(fixture_config, built_release, tmp_path, blocked=(), empty=()):
+    tables = dict(built_release.tables)
+    registry = pd.read_parquet(tables["source_registry"])
+    registry.loc[registry["source_id"].isin(blocked), "redistributable"] = False
+    tables["source_registry"] = tmp_path / "source_registry.parquet"
+    registry.to_parquet(tables["source_registry"], index=False)
+    for name in empty:
+        tables[name] = tmp_path / f"{name}.parquet"
+        pd.DataFrame().to_parquet(tables[name], index=False)
     cfg = dataclasses.replace(fixture_config, dist_dir=tmp_path / "dist")
-    out = export_bundle(cfg, release)
-    assert all(lang["equate_ai_resources"] is None for lang in load(out, "languages.json"))
-    assert load(out, "manifest.json")["withheld"]["equate_ai_resources"] == "not_licensed_for_publication"
+    return export_bundle(cfg, dataclasses.replace(built_release, tables=tables))
+
+
+def test_non_redistributable_source_withheld(fixture_config, built_release, tmp_path):
+    out = _export_with(fixture_config, built_release, tmp_path, blocked=("equate", "opus"))
+    languages = load(out, "languages.json")
+    assert all(lang["equate_ai_resources"] is None and lang["opus_pairs"] is None for lang in languages)
+    withheld = load(out, "manifest.json")["withheld"]
+    assert withheld["equate_ai_resources"] == withheld["opus_pairs"] == "not_licensed_for_publication"
     detail = load(out, "lang/cent1989.json")
-    assert detail["equate"] is None
+    assert detail["equate"] is None and detail["opus_corpora"] is None
+
+
+@pytest.mark.parametrize("source", ["fineweb2", "byol", "undata_pop_language", "urielplus"])
+def test_export_refuses_sources_without_a_withholding_path(fixture_config, built_release, tmp_path, source):
+    with pytest.raises(UnpublishableSourceError, match=source):
+        _export_with(fixture_config, built_release, tmp_path, blocked=(source,))
+
+
+def test_export_tolerates_empty_tables(fixture_config, built_release, tmp_path):
+    out = _export_with(fixture_config, built_release, tmp_path,
+                       empty=("country_population_indicator", "country_aggregates", "census_language_population"))
+    countries = {c["key"]: c for c in load(out, "countries.json")}
+    assert countries["KHM"]["population"] is None and countries["KHM"]["languages_total"] == 0
+
+
+def test_ancestor_names_exported(bundle):
+    khmer = load(bundle, "lang/cent1989.json")
+    assert khmer["classification_path"][0] == "Austroasiatic"
+    # The fixture keeps family rows only, so family-level ancestors are named;
+    # production has every subgroup row too.
+    vietnamese = load(bundle, "lang/viet1252.json")
+    family_level = [r for r in vietnamese["relatives"] if r["depth"] == 1]
+    assert family_level and all(r["shared_ancestor"] == "Austroasiatic" for r in family_level)
+
+
+def test_publication_release_records_source_versions(fixture_config, bundle):
+    releases = pd.read_parquet(fixture_config.curated_dir / "test" / "publication_releases.parquet")
+    versions = json.loads(releases.iloc[-1]["source_versions"])
+    assert versions["glottolog"] == "v5.4" and versions["fineweb2"] == fixture_config.fineweb2_commit
 
 
 def test_language_detail_files_for_every_language(bundle):
