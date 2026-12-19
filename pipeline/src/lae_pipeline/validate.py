@@ -113,7 +113,7 @@ def _load_array(dist_data: Path, rel: str, errors: list[str]) -> list:
 def validate_bundle(dist_data: Path, *, expect_mode: str | None = None, floors: Floors | None = None) -> list[str]:
     """floors apply only when the bundle's own manifest says it is a production bundle."""
     errors: list[str] = []
-    manifest = _load(dist_data / "manifest.json", errors)
+    manifest = _load(dist_data / "manifest.json", errors, "manifest.json", dist_data)
     if manifest is UNREADABLE or not isinstance(manifest, dict):
         return errors or ["manifest.json must be a JSON object"]
     errors += _manifest_errors(manifest, expect_mode)
