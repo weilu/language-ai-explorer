@@ -44,6 +44,8 @@ EDGE_CATEGORIES = ("Sign_Language", "Bookkeeping")
 EDGE_AES_EXTINCT = "6"
 
 GLOTTOLOG_VALUE_PARAMS = {"category", "aes", "classification"}
+NAMES_PER_LANGUAGE = 12
+REQUIRED_NAMES = {"Cambodian", "Khmer"}
 
 
 def _read(path: Path) -> list[dict[str, str]]:
@@ -68,9 +70,10 @@ def glottolog_selection(languages: list[dict], values: list[dict]) -> set[str]:
     for wanted in EDGE_CATEGORIES:
         selected.add(next(r["ID"] for r in lang_level if category.get(r["ID"]) == wanted))
     selected.add(next(r["ID"] for r in lang_level if aes.get(r["ID"]) == EDGE_AES_EXTINCT
-                      and r["ID"] not in category))
+                      and category.get(r["ID"]) == "Spoken_L1_Language"))
     selected.add(next(r["ID"] for r in lang_level if not r["Family_ID"]
-                      and category.get(r["ID"]) is None and aes.get(r["ID"]) != EDGE_AES_EXTINCT))
+                      and category.get(r["ID"]) == "Spoken_L1_Language"
+                      and aes.get(r["ID"]) != EDGE_AES_EXTINCT))
     return selected
 
 
@@ -83,20 +86,34 @@ def slice_glottolog(raw: Path, release: str = "v5.4") -> None:
 
     selected = glottolog_selection(languages, values)
     by_id = {r["ID"]: r for r in languages}
-    classification = {v["Language_ID"]: v["Value"].split("/") for v in values
-                      if v["Parameter_ID"] == "classification" and v["Value"]}
-    # Ancestors are kept so family-name lookup and the relatives ranking see
-    # the same tree nodes production does.
-    ancestors = {a for gc in selected for a in classification.get(gc, [])}
-    keep = selected | ancestors
+    # Family rows are needed for family-name lookup; deeper ancestors are not,
+    # because classification paths in values.csv already carry the tree.
+    families = {by_id[gc]["Family_ID"] for gc in selected if by_id[gc]["Family_ID"]}
+    keep = selected | families
 
     _write(dest / "languages.csv", [by_id[i] for i in sorted(keep) if i in by_id],
            list(languages[0].keys()))
     _write(dest / "values.csv",
            [v for v in values if v["Language_ID"] in keep and v["Parameter_ID"] in GLOTTOLOG_VALUE_PARAMS],
            list(values[0].keys()))
-    _write(dest / "names.csv", [n for n in names if n["Language_ID"] in selected],
-           list(names[0].keys()))
+    _write(dest / "names.csv", _sample_names(names, selected), list(names[0].keys()))
+
+
+def _sample_names(names: list[dict], selected: set[str]) -> list[dict]:
+    """Up to NAMES_PER_LANGUAGE distinct alternates per language, always keeping
+    the ones tests rely on, to keep the fixture small."""
+    kept: dict[str, list[dict]] = {}
+    seen: set[tuple[str, str]] = set()
+    for n in names:
+        gc = n["Language_ID"]
+        key = (gc, n["Name"].casefold())
+        if gc not in selected or key in seen:
+            continue
+        bucket = kept.setdefault(gc, [])
+        if len(bucket) < NAMES_PER_LANGUAGE or n["Name"] in REQUIRED_NAMES:
+            bucket.append(n)
+            seen.add(key)
+    return [n for bucket in kept.values() for n in bucket]
 
 
 SLICERS = {"glottolog": slice_glottolog}

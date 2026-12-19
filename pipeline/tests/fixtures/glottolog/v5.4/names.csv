@@ -1,0 +1,227 @@
+ID,Language_ID,Name,Provider,lang
+1,cent2045,Cen Tuum,elcat,
+2,cent2045,Centúúm,elcat,
+3,cent2045,Jalaa,elcat,
+4,cent2045,Centuum,glottolog,
+7,cent2045,Jalaa hizkuntza,lexvo,eu
+8,cent2045,Jalaa language,lexvo,en
+9,cent2045,Kentumeg,lexvo,br
+10,cent2045,Джалаа,lexvo,ru
+21,bilu1245,Bilua,elcat,
+23,bilu1245,Bilua language,lexvo,en
+26,bilu1245,Mbilua,multitree,
+27,bilu1245,Vella Lavella,multitree,
+30,bilu1245,Vella la Vella,wals other,
+12503,bank1251,Ban Khor Sign Language,elcat,
+18217,cent1989,Central Khmer,lexvo,en
+18218,cent1989,khmer central,lexvo,fr
+18219,cent1989,"Cambodian, Khmer",moseley & asher (1994),
+18220,cent1989,Cambodian,multitree,
+18222,cent1989,Cu Tho,multitree,
+18223,cent1989,Cur Cul,multitree,
+18224,cent1989,Kambojanisch,multitree,
+18225,cent1989,Khmaer,multitree,
+18226,cent1989,Khmer,multitree,
+18227,cent1989,Khmer (Central),multitree,
+18228,cent1989,"Khmer, Central",multitree,
+18229,cent1989,Khmɛr,multitree,
+24710,timn1235,Idioma temné,lexvo,es
+24711,timn1235,Língua temne,lexvo,pt
+24712,timn1235,Temne,lexvo,fr
+24713,timn1235,Temne language,lexvo,en
+24714,timn1235,Temneg,lexvo,br
+24715,timn1235,Temnische Sprache,lexvo,de
+24716,timn1235,Timne,lexvo,en
+24718,timn1235,தெம்னே மொழி,lexvo,ta
+24720,timn1235,Baga,multitree,
+24721,timn1235,Landoma,multitree,
+24722,timn1235,Temen,multitree,
+24724,timn1235,Themne,multitree,
+30789,khmu1256,Khmu,lexvo,en
+30790,khmu1256,Khmu',moseley & asher (1994),
+30791,khmu1256,Cam Mu,multitree,
+30792,khmu1256,Kamhmu,multitree,
+30793,khmu1256,Kammu,multitree,
+30794,khmu1256,Kamu,multitree,
+30795,khmu1256,Kemu,multitree,
+30796,khmu1256,Kha,multitree,
+30797,khmu1256,Kha Cau,multitree,
+30798,khmu1256,Kha Khmu,multitree,
+30799,khmu1256,Khamu,multitree,
+30800,khmu1256,Khamuk,multitree,
+30943,viet1252,Bahasa Vietnam,lexvo,id
+30944,viet1252,Gjuha vietnameze,lexvo,sq
+30945,viet1252,Idioma vietnamita,lexvo,es
+30946,viet1252,Język wietnamski,lexvo,pl
+30947,viet1252,Limba vietnameză,lexvo,ro
+30948,viet1252,Lingua Vietnamica,lexvo,la
+30949,viet1252,Lingua vietnamita,lexvo,gl
+30950,viet1252,Língua vietnamita,lexvo,pt
+30951,viet1252,Oa̍t-lâm-gí,lexvo,nan
+30952,viet1252,Tiếng Việt,lexvo,vi
+30953,viet1252,Vietnamana linguo,lexvo,io
+30954,viet1252,Vietnamca,lexvo,tr
+44595,muon1246,Muong,lexvo,en
+44596,muon1246,Muòng,moseley & asher (1994),
+44598,muon1246,Viet Nam,multitree,
+44599,muon1246,Muong (plus diacritics),ruhlen (1987),
+47530,haus1257,Bahasa Hausa,lexvo,id
+47531,haus1257,Haousaeg,lexvo,br
+47532,haus1257,Haoussa,lexvo,fr
+47533,haus1257,Hausa,lexvo,cy
+47534,haus1257,Hausa jezik,lexvo,sh
+47535,haus1257,Hausa language,lexvo,en
+47536,haus1257,Hausa linguo,lexvo,io
+47537,haus1257,Hausan kieli,lexvo,fi
+47538,haus1257,Haussa,lexvo,ca
+47539,haus1257,Hausų kalba,lexvo,lt
+47540,haus1257,Hauština,lexvo,cs
+47541,haus1257,Hawsa simi,lexvo,qu
+62171,amha1245,Amharic,lexvo,en
+62172,amha1245,amharique,lexvo,fr
+62174,amha1245,Abyssinian,multitree,
+62175,amha1245,Amarigna,multitree,
+62176,amha1245,Amarinya,multitree,
+62178,amha1245,Amharisch,multitree,
+62179,amha1245,Ethiopian,multitree,
+66350,nucl1417,Asụsụ Igbo,lexvo,ig
+66351,nucl1417,Bahasa Igbo,lexvo,id
+66352,nucl1417,Ibo,lexvo,no
+66353,nucl1417,Ibo-linguo,lexvo,io
+66354,nucl1417,Idioma igbo,lexvo,es
+66355,nucl1417,Igba lingvo,lexvo,eo
+66356,nucl1417,Igbo,lexvo,de
+66357,nucl1417,Igbo language,lexvo,en
+66358,nucl1417,Igbo simi,lexvo,qu
+66359,nucl1417,Igboeg,lexvo,br
+66360,nucl1417,Igbon kieli,lexvo,fi
+66361,nucl1417,Igboština,lexvo,cs
+69782,finn1318,An Fhionlainnis,lexvo,ga
+69783,finn1318,Bahasa Finland,lexvo,ms
+69784,finn1318,Bahasa Suomi,lexvo,id
+69785,finn1318,Ffinneg,lexvo,cy
+69786,finn1318,Fin dili,lexvo,az
+69787,finn1318,Fin tili,lexvo,crh
+69788,finn1318,Fince,lexvo,tr
+69789,finn1318,Finlandana linguo,lexvo,io
+69790,finn1318,Finlandiera,lexvo,eu
+69791,finn1318,Finn nyelv,lexvo,hu
+69792,finn1318,Finna lingvo,lexvo,eo
+69793,finn1318,Finneg,lexvo,br
+73487,west2650,Western Cham,lexvo,en
+73488,west2650,Cham (West),moseley & asher (1994),
+73489,west2650,Cambodian,multitree,
+73490,west2650,Cambodian Cham,multitree,
+73491,west2650,Cham,multitree,
+73492,west2650,Cham (Western),multitree,
+73493,west2650,Cham de l'ouest,multitree,
+73494,west2650,"Cham, Western",multitree,
+73495,west2650,Chamo occidental,multitree,
+73496,west2650,Chiem,multitree,
+73497,west2650,New Cham,multitree,
+73498,west2650,Tjam,multitree,
+74820,mend1266,Idioma mende,lexvo,es
+74821,mend1266,Língua mende,lexvo,pt
+74822,mend1266,Mende (Sierra Leone),lexvo,en
+74823,mend1266,Mende,lexvo,de
+74824,mend1266,Mende language,lexvo,en
+74825,mend1266,Mendé,lexvo,fr
+74827,mend1266,Менде,lexvo,ru
+74829,mend1266,Boumpe,multitree,
+74830,mend1266,Hulo,multitree,
+74831,mend1266,Kossa,multitree,
+74832,mend1266,Kosso,multitree,
+74833,mend1266,Mande,multitree,
+104004,thai1261,An Téalainnis,lexvo,ga
+104005,thai1261,Bahasa Thai,lexvo,id
+104006,thai1261,Idioma tailandés,lexvo,es
+104007,thai1261,Język tajski,lexvo,pl
+104008,thai1261,Kithai,lexvo,sw
+104009,thai1261,Limba thailandeză,lexvo,ro
+104010,thai1261,Lingua Thai,lexvo,la
+104011,thai1261,Lingua tai,lexvo,gl
+104012,thai1261,Lingua thailandese,lexvo,it
+104013,thai1261,Língua tailandesa,lexvo,pt
+104014,thai1261,Tai keel,lexvo,et
+104015,thai1261,Tai linguo,lexvo,io
+104068,laoo1244,Bahasa Lao,lexvo,ms
+104069,laoo1244,Bahasa Laos,lexvo,id
+104070,laoo1244,Idioma lao,lexvo,es
+104071,laoo1244,Język laotański,lexvo,pl
+104072,laoo1244,Lao,lexvo,cy
+104073,laoo1244,Lao language,lexvo,en
+104074,laoo1244,Lao nyelv,lexvo,hu
+104075,laoo1244,Laoca,lexvo,tr
+104076,laoo1244,Laon kieli,lexvo,fi
+104077,laoo1244,Laosiešu valoda,lexvo,lv
+104078,laoo1244,Laotiaans,lexvo,nl
+104079,laoo1244,Laotische Sprache,lexvo,de
+104507,nyan1308,Bahasa Chichewa,lexvo,id
+104508,nyan1308,Chewa,lexvo,en
+104509,nyan1308,Chewa language,lexvo,en
+104510,nyan1308,Chichewa,lexvo,cy
+104512,nyan1308,Chichewa simi,lexvo,qu
+104513,nyan1308,Chilankhulo cha Chichewa,lexvo,ny
+104514,nyan1308,Chinyanja,lexvo,nn
+104515,nyan1308,Język cziczewa,lexvo,pl
+104516,nyan1308,Lingua chichewa,lexvo,gl
+104517,nyan1308,Língua nianja,lexvo,pt
+104518,nyan1308,Njandžan kieli,lexvo,fi
+104519,nyan1308,Njanĝa lingvo,lexvo,eo
+108085,stan1293,Anglais moderne,lexvo,fr
+108086,stan1293,English,lexvo,en
+108087,stan1293,Inglese moderno,lexvo,it
+108088,stan1293,Inglês moderno,lexvo,pt
+108089,stan1293,Modern English,lexvo,en
+108090,stan1293,Moderna angla lingvo,lexvo,eo
+108091,stan1293,Moderne engelsk,lexvo,no
+108092,stan1293,Modernes Englisch,lexvo,de
+108093,stan1293,Nyengelska,lexvo,sv
+108094,stan1293,anglais,lexvo,fr
+108095,stan1293,თანამედროვე ინგლისური პერიოდი,lexvo,ka
+108096,stan1293,現代英語,lexvo,zh
+109721,yoru1245,Bahasa Yoruba,lexvo,id
+109722,yoru1245,Idioma yoruba,lexvo,es
+109723,yoru1245,Ioruba,lexvo,ca
+109724,yoru1245,Joruba,lexvo,no
+109725,yoru1245,Joruba lingvo,lexvo,eo
+109726,yoru1245,Joruban kieli,lexvo,fi
+109727,yoru1245,Jorubų kalba,lexvo,lt
+109728,yoru1245,Język joruba,lexvo,pl
+109729,yoru1245,Lenga Yoruba,lexvo,pms
+109730,yoru1245,Lingua yoruba,lexvo,it
+109731,yoru1245,Língua iorubá,lexvo,pt
+109732,yoru1245,Yorouba,lexvo,wa
+113636,kiny1244,Bahasa Kinyarwanda,lexvo,id
+113637,kiny1244,Język ruanda-rundi,lexvo,pl
+113638,kiny1244,Kinyarwanda,lexvo,cs
+113639,kiny1244,Kiņaruandas valoda,lexvo,lv
+113640,kiny1244,Lingua kinyarwanda,lexvo,it
+113641,kiny1244,Língua kinyarwanda,lexvo,pt
+113642,kiny1244,Ruanda lingvo,lexvo,eo
+113643,kiny1244,Ruandan kieli,lexvo,fi
+113644,kiny1244,Rwanda,lexvo,sv
+113645,kiny1244,Rwanda jezik,lexvo,hr
+113646,kiny1244,Rwanda language,lexvo,en
+113647,kiny1244,Rwanda simi,lexvo,qu
+115386,stan1288,An Spáinnis,lexvo,ga
+115387,stan1288,Bahasa Sepanyol,lexvo,ms
+115388,stan1288,Bahasa Spanyol,lexvo,id
+115389,stan1288,Bahsa Seupanyo,lexvo,ace
+115390,stan1288,Basa Spanyol,lexvo,jv
+115391,stan1288,Castellanu,lexvo,ast
+115392,stan1288,Castellà,lexvo,ca
+115393,stan1288,Castila,lexvo,pam
+115394,stan1288,Castiliaans,lexvo,li
+115395,stan1288,Castilian,lexvo,en
+115396,stan1288,Castilyan,lexvo,frp
+115397,stan1288,Espagnol,lexvo,fr
+116154,swah1253,Bravanese dialect,lexvo,en
+116155,swah1253,Kiswahili,lexvo,en
+116156,swah1253,Swahili (individual language),lexvo,en
+116157,swah1253,Swahili,lexvo,en
+116159,swah1253,Arab-Swahili,multitree,
+116160,swah1253,Kisuaheli,multitree,
+116161,swah1253,Kisuahili,multitree,
+116162,swah1253,Kiswaheli,multitree,
+116164,swah1253,Suahili,multitree,
