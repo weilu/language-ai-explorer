@@ -185,3 +185,33 @@ def test_fixture_mode_survives_separate_export(tmp_path):
     manifest = json.loads((tmp_path / "dist" / "data" / "manifest.json").read_text())
     assert manifest["mode"] == "fixture"
     assert main(["export", "--mode", "production", *common]) == 1
+
+
+@pytest.mark.parametrize("source", ["fineweb2", "urielplus"])
+def test_every_source_needs_a_licence_entry(cli_dist, tmp_path, source):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    _edit_manifest(copy, lambda m: m.update(sources=[s for s in m["sources"] if s["source_id"] != source]))
+    assert any(source in e and "licence" in e for e in validate_bundle(copy))
+
+
+def test_undecodable_manifest_reported(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    (copy / "manifest.json").write_bytes(b"\xff\xfe\x00{")
+    assert any("manifest.json" in e for e in validate_bundle(copy))
+
+
+@pytest.mark.parametrize("entry", ["../outside.json", "/etc/hosts", "lang"])
+def test_unsafe_or_non_file_inventory_entries_rejected(cli_dist, tmp_path, entry):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    (copy.parent / "outside.json").write_text("{}")
+    _edit_manifest(copy, lambda m: m["files"].update({entry: "0" * 64}))
+    assert any(entry in e for e in validate_bundle(copy))
+
+
+def test_symlink_escaping_bundle_rejected(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    outside = copy.parent / "secret.json"
+    outside.write_text("{}")
+    (copy / "link.json").symlink_to(outside)
+    _edit_manifest(copy, lambda m: m["files"].update({"link.json": hashlib.sha256(b"{}").hexdigest()}))
+    assert any("link.json" in e for e in validate_bundle(copy))
