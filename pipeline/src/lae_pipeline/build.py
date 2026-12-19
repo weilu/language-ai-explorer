@@ -3,6 +3,7 @@ classifies, and writes the curated tables (Parquet here; Delta in Unity Catalog
 when run on Databricks)."""
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import asdict, dataclass, is_dataclass
 from importlib import metadata
@@ -53,33 +54,52 @@ class BuildResult:
 
 
 def _retrieved_at(path: Path) -> str:
+    """Retrieval time from the directory's _fetch.json: a list of download
+    entries written by `lae fetch`, or a single object for manual and one-time
+    snapshots (EQUATE records `provided_at`)."""
     manifest = path.parent / MANIFEST
     if not manifest.exists():
         return ""
-    entries = {e["file_path"]: e for e in json.loads(manifest.read_text())}
-    return entries.get(path.name, {}).get("retrieved_at", "")
+    data = json.loads(manifest.read_text())
+    if isinstance(data, dict):
+        return data.get("retrieved_at") or data.get("provided_at", "")
+    return {e["file_path"]: e for e in data}.get(path.name, {}).get("retrieved_at", "")
+
+
+def _fingerprint(paths: list[Path]) -> str:
+    """One checksum over every file a source contributes, so a change to any
+    consumed file changes the recorded source version."""
+    files = sorted(p for p in paths if p.is_file())
+    if not files:
+        return ""
+    if len(files) == 1:
+        return sha256(files[0])
+    digest = "\n".join(f"{p.name}:{sha256(p)}" for p in files)
+    return hashlib.sha256(digest.encode()).hexdigest()
 
 
 def _registry(cfg: PipelineConfig) -> list[SourceRegistryEntry]:
+    opus_dir = cfg.raw_dir / "opus" / cfg.snapshot_date
     files = {
-        "glottolog": (glottolog.FILES["languages.csv"].path(cfg.raw_dir, cfg.glottolog_release), cfg.glottolog_release),
-        "worldbank": (cfg.raw_dir / "worldbank" / cfg.snapshot_date / "countries.json", cfg.snapshot_date),
-        "fineweb2": (fineweb2.FILE.path(cfg.raw_dir, cfg.fineweb2_commit), cfg.fineweb2_commit),
-        "byol": (byol.FILE.path(cfg.raw_dir, cfg.byol_commit), cfg.byol_commit),
-        "iso639_3": (iso639.FILE.path(cfg.raw_dir, cfg.snapshot_date), cfg.snapshot_date),
-        "equate": (cfg.equate_path, cfg.equate_file),
-        "joshi2020": (joshi.FILE.path(cfg.raw_dir, cfg.joshi_commit), cfg.joshi_commit),
-        "nllb2022": (cfg.nllb_path, "arXiv:2207.04672v3"),
-        "omt": (omt.FILE.path(cfg.raw_dir, cfg.omt_commit), cfg.omt_commit),
-        "opus": (cfg.raw_dir / "opus" / cfg.snapshot_date / "languages.json", cfg.snapshot_date),
-        "urielplus": (Path(), metadata.version("urielplus")),
-        "undata_pop_language": (cfg.census_path, cfg.undata_snapshot),
+        "glottolog": ([f.path(cfg.raw_dir, cfg.glottolog_release) for f in glottolog.FILES.values()],
+                      cfg.glottolog_release),
+        "worldbank": ([cfg.raw_dir / "worldbank" / cfg.snapshot_date / "countries.json"], cfg.snapshot_date),
+        "fineweb2": ([fineweb2.FILE.path(cfg.raw_dir, cfg.fineweb2_commit)], cfg.fineweb2_commit),
+        "byol": ([byol.FILE.path(cfg.raw_dir, cfg.byol_commit)], cfg.byol_commit),
+        "iso639_3": ([iso639.FILE.path(cfg.raw_dir, cfg.snapshot_date)], cfg.snapshot_date),
+        "equate": ([cfg.equate_path], cfg.equate_file),
+        "joshi2020": ([joshi.FILE.path(cfg.raw_dir, cfg.joshi_commit)], cfg.joshi_commit),
+        "nllb2022": ([cfg.nllb_path], "arXiv:2207.04672v3"),
+        "omt": ([omt.FILE.path(cfg.raw_dir, cfg.omt_commit)], cfg.omt_commit),
+        "opus": ([opus_dir / "languages.json", *(opus_dir / "pairs").glob("*.json")], cfg.snapshot_date),
+        "urielplus": ([], metadata.version("urielplus")),
+        "undata_pop_language": ([cfg.census_path], cfg.undata_snapshot),
     }
     return [
         SourceRegistryEntry(source_id, info.name, info.url, info.license, info.redistributable, version,
-                            _retrieved_at(path), sha256(path) if path.is_file() else "", info.citation)
+                            _retrieved_at(paths[0]) if paths else "", _fingerprint(paths), info.citation)
         for source_id, info in SOURCES.items()
-        for path, version in [files[source_id]]
+        for paths, version in [files[source_id]]
     ]
 
 
