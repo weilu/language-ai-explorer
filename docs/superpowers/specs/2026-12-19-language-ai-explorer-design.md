@@ -72,11 +72,12 @@ Decision (user-approved 2026-12-19): scrape table 27 once now, by paging the pub
 - ISO 639-3 → Glottocode via Glottolog `ISO639P3code`. FineWeb2 and BYOL codes are ISO 639-3.
 - Unmatched codes, ISO codes that map to Glottolog dialects or families, and ISO macrolanguage codes (e.g. `swa`, `msa`, `ara`) are **not** silently merged; they are written to the QA report with the reason. Individual-language codes (e.g. `swh`) match normally.
 - FineWeb2 multi-script languages: language-level word count = sum across script subsets (different documents); per-script breakdown kept in the language detail file.
+- Glottolog `Countries` is `;`-delimited ISO2. World Bank API returns 296 rows of which 79 have region `Aggregates` (excluded) → 217 countries; region names are `.strip()`ped (API has trailing spaces).
 - Countries: ISO2 from Glottolog joined to World Bank ISO2. Glottolog countries absent from the WB list (e.g. territories) go to the QA report; the languages remain in the global universe.
 
 ### 4.3 Language universe (scope)
 
-Default universe = Glottolog `level=language` languoids, excluding (a) AES status `extinct`, (b) Glottolog pseudo-families "Sign Language", "Unclassifiable", "Artificial Language", "Bookkeeping" — each exclusion counted and stated in the methodology panel. Approx. 7,000+ languages, of which ~1,800 have a corpus measurement. The large Unknown share is a finding, not a defect, and is shown explicitly.
+Default universe = Glottolog `level=language` languoids, excluding (a) AES `extinct` (`values.csv` Parameter_ID `aes`, Value `6`), (b) `values.csv` Parameter_ID `category` in {`Sign_Language`, `Unclassifiable`, `Artificial_Language`, `Bookkeeping`} — each exclusion counted and stated in the methodology panel. Pidgin, Mixed_Language, Speech_Register, Unattested and Spoken_L1_Language stay in scope. Verified on v5.4: 8,623 language-level rows; 646 excluded by category, 595 by AES (165 overlap) → 1,076 excluded, **7,547 in scope**, 7,080 with an ISO 639-3 code (no ISO code is shared by two in-scope languages), **1,762 with a FineWeb2/BYOL word count**; 105 isolates (no Family_ID → family shown as "Isolate"). The large Unknown share is a finding, not a defect, and is shown explicitly.
 
 ### 4.4 Classification
 
@@ -113,7 +114,7 @@ Regional and multi-country aggregates count **distinct** languages.
 UN DYB table 27 reports national census counts by language (e.g. Cambodia 2019: Total 15,552,211; Khmer 14,890,322; Chaam 275,217; "Not stated" 2,937; "Other" 7,413). Method:
 
 1. Take, per country, the most recent census year with a "Both Sexes / Total area" tabulation.
-2. **Mutual-exclusivity check:** sum of language categories (incl. Not stated / Other) must equal the Total within ±1%. Tabulations that fail (e.g. "languages spoken" with multiple responses) are excluded with reason `not_mutually_exclusive`.
+2. **Mutual-exclusivity check:** sum of language categories (incl. Not stated / Other) must be ≤ 1.01 × Total. Sums above that indicate multiple responses per person (e.g. Canada 2021 = 1.19, Hungary 2022 = 1.42) and are excluded with reason `not_mutually_exclusive`. Sums below Total (e.g. India 2001 = 0.97) mean unlisted categories; the shortfall is treated as unmatched population and lowers coverage. Verified on the 2026-12-19 snapshot: 92 countries with a Total row in the latest census year, 66 pass a strict ±1% test; the ≤ 1.01 rule additionally admits the under-summing ones.
 3. Map census language labels to Glottocodes using Glottolog names + alternate names, scoped to languages Glottolog associates with that country; ambiguous or unmatched labels go to the QA report; a committed, reviewed override file `data/reference/census_language_crosswalk.csv` resolves recurring labels (e.g. local spellings like "Chaaraay" → Jarai). Aggregate labels ("Other", "Not stated", "Chinese" when a macrolanguage) remain unmatched.
 4. Indicator = population whose census language is Very low or Low ÷ (Total − Not stated). Report alongside: matched-population coverage (% of Total mapped to a classified language), Unknown-tier population, unmatched population, census year, and the national definition when UNdata provides it.
 5. If coverage < 80% the value is shown as "partial" with the coverage figure; it is never presented as definitive national prevalence.

@@ -1,0 +1,14 @@
+{
+  "source_id": "undata_pop_language_table27",
+  "source_name": "UN Demographic Yearbook table 27, \"Population by language, sex and urban/rural residence\"",
+  "source_url": "https://data.un.org/Data.aspx?d=POP&f=tableCode%3a27",
+  "fetch_method": "one_time_html_page_scrape",
+  "fetch_reason": "UNdata's CSV download handler (Handlers/DownloadHandler.ashx) and AJAX paging handler (Handlers/DataHandler.ashx) both return HTTP 404 as of this scrape date; the public HTML table at Data.aspx still paginates correctly via the v= parameter, so this snapshot was built by paging it once. See design doc section 4.1.1.",
+  "retrieved_at": "2026-12-19T08:38:57.136787+00:00",
+  "pages_fetched": 878,
+  "page_count_reported_by_site": 878,
+  "record_count_reported_by_site": 43861,
+  "record_count_parsed": 43861,
+  "license_note": "UNdata terms: free to copy and redistribute with citation to the United Nations Statistics Division.",
+  "todo": "Re-check whether UNdata's download/paging handlers work again; if so, replace this one-time scrape with a real fetch adapter in lae_pipeline and remove the NotImplementedError stub."
+}
