@@ -12,7 +12,7 @@ from pathlib import Path
 import requests
 
 from lae_pipeline.config import PipelineConfig
-from lae_pipeline.http import download
+from lae_pipeline.http import download, is_cached
 from lae_pipeline.models import FetchMeta, IndicatorObservation, LanguageRecord, QAIssue
 from lae_pipeline.observations import ObservationLog
 from lae_pipeline.qa import unmatched_code_issues
@@ -56,17 +56,26 @@ def fetch_opus(session: requests.Session, cfg: PipelineConfig, *, delay_s: float
     listing = download(session, f"{API_URL}?languages=True", directory / "languages.json", SOURCE_ID)
     metas = [listing]
     for code in json.loads(listing.file_path.read_text())["languages"]:
-        dest = directory / "pairs" / f"{code}.json"
-        if not _is_bare(code) or dest.exists():
+        if not _is_bare(code):
             continue
+        dest = directory / "pairs" / f"{code}.json"
         url = f"{API_URL}?source={code}&target={TARGET}&preprocessing=moses&version=latest"
+        cached = is_cached(dest, url, SOURCE_ID)
         metas.append(download(session, url, dest, SOURCE_ID))
-        time.sleep(delay_s)  # OPUS is a volunteer-run service; stay well under any rate limit.
+        if not cached:
+            time.sleep(delay_s)  # OPUS is a volunteer-run service; stay well under any rate limit.
     return metas
 
 
 def _int_or_none(value) -> int | None:
     return value if isinstance(value, int) else None
+
+
+def _better_count(candidate: OpusCorpus, current: OpusCorpus) -> bool:
+    """A known count (even 0) beats a missing one; otherwise the larger wins."""
+    if current.alignment_pairs is None:
+        return candidate.alignment_pairs is not None
+    return candidate.alignment_pairs is not None and candidate.alignment_pairs > current.alignment_pairs
 
 
 def load_opus(
@@ -91,7 +100,7 @@ def load_opus(
             # One language can appear under a 639-1 and a 639-3 code; a corpus
             # listed under both is counted once.
             previous = by_iso3[iso3].get(key)
-            if previous is None or (corpus.alignment_pairs or 0) > (previous.alignment_pairs or 0):
+            if previous is None or _better_count(corpus, previous):
                 by_iso3[iso3][key] = corpus
 
     log = ObservationLog(release_id, METHOD_VERSION)

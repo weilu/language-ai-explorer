@@ -65,16 +65,44 @@ def test_variant_codes_reported(opus):
     assert ("pt_BR", "opus_variant_skipped") in {(i.identifier, i.issue_type) for i in qa}
 
 
+def _pairs_query(code):
+    return [responses.matchers.query_param_matcher(
+        {"source": code, "target": "en", "preprocessing": "moses", "version": "latest"})]
+
+
 @responses.activate
-def test_fetch_resumable(tmp_path):
+def test_fetch_resumable_and_returns_cached_metadata(tmp_path):
     cfg = PipelineConfig(raw_dir=tmp_path, release_id=DATE)
     responses.get(API_URL, match=[responses.matchers.query_param_matcher({"languages": "True"})],
                   json={"languages": ["km", "ha", "pt_BR"]})
-    responses.get(API_URL, match=[responses.matchers.query_param_matcher(
-        {"source": "ha", "target": "en", "preprocessing": "moses", "version": "latest"})],
-        json={"corpora": []})
-    existing = tmp_path / "opus" / DATE / "pairs" / "km.json"
-    existing.parent.mkdir(parents=True)
-    existing.write_text('{"corpora": []}')
+    responses.get(API_URL, match=_pairs_query("km"), json={"corpora": []})
+    responses.get(API_URL, match=_pairs_query("ha"), json={"corpora": []})
+    first = fetch_opus(requests.Session(), cfg, delay_s=0)
+    second = fetch_opus(requests.Session(), cfg, delay_s=0)
+    assert len(responses.calls) == 3  # language list + km + ha once; pt_BR is a variant
+    assert sorted(m.file_path.name for m in second) == sorted(m.file_path.name for m in first)
+    assert len(second) == 3
+
+
+@responses.activate
+def test_fetch_repairs_corrupted_cached_file(tmp_path):
+    cfg = PipelineConfig(raw_dir=tmp_path, release_id=DATE)
+    responses.get(API_URL, match=[responses.matchers.query_param_matcher({"languages": "True"})],
+                  json={"languages": ["km"]})
+    responses.get(API_URL, match=_pairs_query("km"), json={"corpora": []})
     fetch_opus(requests.Session(), cfg, delay_s=0)
-    assert len(responses.calls) == 2  # language list + "ha"; km is cached, pt_BR is a variant
+    (tmp_path / "opus" / DATE / "pairs" / "km.json").write_text("{trunc")
+    fetch_opus(requests.Session(), cfg, delay_s=0)
+    assert json.loads((tmp_path / "opus" / DATE / "pairs" / "km.json").read_text()) == {"corpora": []}
+
+
+def test_known_count_preferred_over_blank_for_duplicate_corpus(tmp_path, iso639, languages):
+    directory = tmp_path / "opus" / DATE
+    (directory / "pairs").mkdir(parents=True)
+    (directory / "languages.json").write_text(json.dumps({"languages": ["ha", "hau"]}))
+    row = {"corpus": "X", "version": "v1", "latest": "True", "source_tokens": "", "target_tokens": ""}
+    (directory / "pairs" / "ha.json").write_text(json.dumps({"corpora": [row | {"alignment_pairs": ""}]}))
+    (directory / "pairs" / "hau.json").write_text(json.dumps({"corpora": [row | {"alignment_pairs": 0}]}))
+    observations, _, _ = load_opus(tmp_path, DATE, iso639, languages, RELEASE_ID)
+    [hausa] = [o for o in observations if o.language_key == "haus1257"]
+    assert (hausa.value, hausa.missing_reason) == (0, None)
