@@ -13,7 +13,8 @@ from lae_pipeline.http import sha256
 GLOTTOCODE = re.compile(r"^[a-z0-9]{4}\d{4}$")
 TIERS = {"very_low", "low", "medium", "high", "unknown"}
 MODES = {"production", "fixture"}
-CORE_FILES = ("languages.json", "countries.json", "regions.json", "sources.json", "qa-summary.json", "NOTICE.md")
+JSON_ARRAYS = ("languages.json", "countries.json", "regions.json", "sources.json", "qa-summary.json")
+CORE_FILES = (*JSON_ARRAYS, "NOTICE.md")
 MANIFEST_TYPES = {"release_id": str, "built_at": str, "mode": str, "schema_version": str,
                   "withheld": dict, "sources": list, "files": dict}
 
@@ -27,14 +28,20 @@ class Floors:
     countries: int = 200
 
 
-def _load(path: Path, errors: list[str]):
+UNREADABLE = object()
+
+
+def _load(path: Path, errors: list[str], label: str | None = None):
+    """Parsed JSON, or UNREADABLE (with the reason appended to errors), so a
+    file containing a literal null is still distinguishable from a failure."""
+    label = label or path.name
     try:
         return json.loads(path.read_text())
     except FileNotFoundError:
-        errors.append(f"{path.name} missing")
+        errors.append(f"{label} missing")
     except json.JSONDecodeError as exc:
-        errors.append(f"{path.name} is not valid JSON: {exc}")
-    return None
+        errors.append(f"{label} is not valid JSON: {exc}")
+    return UNREADABLE
 
 
 def _manifest_errors(manifest: dict, expect_mode: str | None) -> list[str]:
@@ -53,31 +60,40 @@ def _manifest_errors(manifest: dict, expect_mode: str | None) -> list[str]:
     return errors
 
 
-def _licence_errors(dist_data: Path, manifest: dict, languages: list[dict]) -> list[str]:
+def _licence_errors(manifest: dict, languages: list[dict], details: dict[str, dict]) -> list[str]:
     """Withholding is derived from the source licences, not from what the
-    manifest claims to have withheld."""
-    blocked = {s["source_id"] for s in manifest["sources"] if not s["redistributable"]}
-    errors = [f"source {s} is not redistributable and cannot be withheld"
-              for s in sorted(blocked - set(FIELD_SOURCES.values()))]
+    manifest claims to have withheld. A governing source with no licence entry
+    counts as restricted."""
+    declared = {s["source_id"] for s in manifest["sources"]}
+    governing = set(FIELD_SOURCES.values()) | set(DETAIL_SOURCES.values())
+    errors = [f"no licence entry for source {s}" for s in sorted(governing - declared)]
+    blocked = {s["source_id"] for s in manifest["sources"] if not s["redistributable"]} | (governing - declared)
+    errors += [f"source {s} is not redistributable and cannot be withheld"
+               for s in sorted(blocked - governing)]
     for field, source in FIELD_SOURCES.items():
         leaked = [lang["key"] for lang in languages if source in blocked and lang.get(field) is not None]
         if leaked:
             errors.append(f"{field} published for {len(leaked)} languages although {source} is not redistributable")
     sections = [s for s, source in DETAIL_SOURCES.items() if source in blocked]
-    if sections:
-        for lang in languages:
-            detail = json.loads((dist_data / "lang" / f"{lang['key']}.json").read_text())
-            for section in sections:
-                if detail.get(section) is not None:
-                    errors.append(f"lang/{lang['key']}.json publishes {section} from a restricted source")
+    for key, detail in details.items():
+        for section in sections:
+            if detail.get(section) is not None:
+                errors.append(f"lang/{key}.json publishes {section} from a restricted source")
     return errors
+
+
+def _load_array(dist_data: Path, rel: str, errors: list[str]) -> list:
+    data = _load(dist_data / rel, errors)
+    if data is not UNREADABLE and not isinstance(data, list):
+        errors.append(f"{rel} must be a JSON array")
+    return data if isinstance(data, list) else []
 
 
 def validate_bundle(dist_data: Path, *, expect_mode: str | None = None, floors: Floors | None = None) -> list[str]:
     """floors apply only when the bundle's own manifest says it is a production bundle."""
     errors: list[str] = []
     manifest = _load(dist_data / "manifest.json", errors)
-    if not isinstance(manifest, dict):
+    if manifest is UNREADABLE or not isinstance(manifest, dict):
         return errors or ["manifest.json must be a JSON object"]
     errors += _manifest_errors(manifest, expect_mode)
     if errors:
@@ -93,20 +109,32 @@ def validate_bundle(dist_data: Path, *, expect_mode: str | None = None, floors: 
     on_disk = {str(p.relative_to(dist_data)) for p in dist_data.rglob("*") if p.is_file()} - {"manifest.json"}
     errors += [f"{rel} present but not listed in manifest" for rel in sorted(on_disk - set(listed))]
     errors += [f"{rel} missing" for rel in CORE_FILES if not (dist_data / rel).exists()]
+    arrays = {rel: _load_array(dist_data, rel, errors) for rel in JSON_ARRAYS if (dist_data / rel).exists()}
 
-    languages = _load(dist_data / "languages.json", []) or []
+    languages = arrays.get("languages.json", [])
+    bad_rows = [i for i, lang in enumerate(languages)
+                if not isinstance(lang, dict) or not isinstance(lang.get("key"), str)
+                or not isinstance(lang.get("tier"), str)]
+    if bad_rows:
+        errors.append(f"languages.json rows {bad_rows[:5]} lack a string key or tier")
+        languages = [lang for i, lang in enumerate(languages) if i not in set(bad_rows)]
     keys = [lang["key"] for lang in languages]
     if len(keys) != len(set(keys)):
         errors.append("duplicate language keys in languages.json")
     errors += [f"invalid Glottocode {k!r}" for k in keys if not GLOTTOCODE.match(k)]
     errors += [f"invalid tier {lang['tier']!r} for {lang['key']}" for lang in languages if lang["tier"] not in TIERS]
-    missing_detail = [f"lang/{k}.json" for k in keys if not (dist_data / "lang" / f"{k}.json").exists()]
-    errors += [f"{rel} missing" for rel in missing_detail]
-    if not missing_detail:
-        errors += _licence_errors(dist_data, manifest, languages)
+
+    details: dict[str, dict] = {}
+    for key in keys:
+        detail = _load(dist_data / "lang" / f"{key}.json", errors, f"lang/{key}.json")
+        if detail is not UNREADABLE and not isinstance(detail, dict):
+            errors.append(f"lang/{key}.json must be a JSON object")
+        elif isinstance(detail, dict):
+            details[key] = detail
+    errors += _licence_errors(manifest, languages, details)
 
     if floors is not None and manifest["mode"] == "production":
-        countries = _load(dist_data / "countries.json", []) or []
+        countries = arrays.get("countries.json", [])
         classified = sum(1 for lang in languages if lang["tier"] != "unknown")
         for label, actual, minimum in (("languages", len(languages), floors.languages),
                                        ("classified languages", classified, floors.classified),
