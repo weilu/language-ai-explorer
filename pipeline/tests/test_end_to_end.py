@@ -123,3 +123,40 @@ def test_no_composite_equate_fields_anywhere(bundle):
             text = path.read_text()
             for field in ("Overall_Readiness_Score", "socioeconomic_readiness", "infrastructural_readiness"):
                 assert field not in text, (path, field)
+
+
+def test_non_default_missing_reasons_exported(bundle):
+    manifest = load(bundle, "manifest.json")
+    assert manifest["default_missing_reason"] == "no_observation"
+    english = load(bundle, "lang/stan1293.json")
+    # English has models but no recorded date: the default reason, so not repeated.
+    assert english["equate"]["models_earliest_date"] is None
+    assert "models_earliest_date" not in english.get("equate_missing", {})
+
+
+def test_failed_export_keeps_previous_bundle(fixture_config, built_release, tmp_path, monkeypatch):
+    cfg = dataclasses.replace(fixture_config, dist_dir=tmp_path / "dist")
+    first = export_bundle(cfg, built_release)
+    original = (first / "manifest.json").read_text()
+
+    def boom(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("lae_pipeline.export._write_language_details", boom)
+    with pytest.raises(OSError):
+        export_bundle(cfg, built_release)
+    assert (first / "manifest.json").read_text() == original
+
+
+def test_no_models_reason_survives_export(fixture_config, built_release, tmp_path):
+    observations = pd.read_parquet(built_release.tables["indicator_observations"])
+    target = (observations["language_key"] == "cent1989") & (
+        observations["indicator_id"] == "equate_models_earliest_date")
+    observations.loc[target, ["value_text", "missing_reason"]] = [None, "no_models"]
+    patched = tmp_path / "indicator_observations.parquet"
+    observations.to_parquet(patched, index=False)
+    release = dataclasses.replace(built_release, tables={**built_release.tables, "indicator_observations": patched})
+    out = export_bundle(dataclasses.replace(fixture_config, dist_dir=tmp_path / "dist"), release)
+    khmer = load(out, "lang/cent1989.json")
+    assert khmer["equate"]["models_earliest_date"] is None
+    assert khmer["equate_missing"] == {"models_earliest_date": "no_models"}
