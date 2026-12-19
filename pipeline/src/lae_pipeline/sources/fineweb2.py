@@ -9,13 +9,13 @@ from pathlib import Path
 import requests
 
 from lae_pipeline.config import PipelineConfig
-from lae_pipeline.http import download
 from lae_pipeline.models import FetchMeta
 from lae_pipeline.schema import read_source_csv
+from lae_pipeline.sources.pinned import PinnedFile
 
 SOURCE_ID = "fineweb2"
-FILE = "fineweb2-language-distribution.csv"
-URL = "https://raw.githubusercontent.com/huggingface/fineweb-2/{commit}/" + FILE
+FILE = PinnedFile(SOURCE_ID, "fineweb2", "fineweb2-language-distribution.csv",
+                  "https://raw.githubusercontent.com/huggingface/fineweb-2/{version}/fineweb2-language-distribution.csv")
 COLUMNS = ("subset", "split", "code", "script", "words")
 
 
@@ -27,12 +27,11 @@ class FineWeb2Language:
 
 
 def fetch_fineweb2(session: requests.Session, cfg: PipelineConfig) -> list[FetchMeta]:
-    dest = cfg.raw_dir / SOURCE_ID / cfg.fineweb2_commit / FILE
-    return [download(session, URL.format(commit=cfg.fineweb2_commit), dest, SOURCE_ID)]
+    return [FILE.fetch(session, cfg.raw_dir, cfg.fineweb2_commit)]
 
 
 def load_fineweb2(raw_dir: Path, commit: str) -> dict[str, FineWeb2Language]:
-    df = read_source_csv(raw_dir / SOURCE_ID / commit / FILE, COLUMNS, SOURCE_ID)
+    df = read_source_csv(FILE.path(raw_dir, commit), COLUMNS, SOURCE_ID)
     # `_removed` subsets hold documents FineWeb2 filtered out; "-" means the
     # count was not reported, which is missing rather than zero.
     df = df[~df["subset"].str.endswith("_removed") & df["words"].str.isdigit()]
