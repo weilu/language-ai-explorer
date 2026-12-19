@@ -12,6 +12,7 @@ from lae_pipeline.names import NameIndex
 from lae_pipeline.observations import ObservationLog
 from lae_pipeline.qa import unmatched_code_issues
 from lae_pipeline.sources.equate import EQUATE_MEASURES, SUBINDEX
+from lae_pipeline.sources import nllb, omt
 from lae_pipeline.sources.iso639 import Iso639Table
 
 METHOD_VERSION = "source-reported"
@@ -49,8 +50,8 @@ def build_reference_observations(
     iso: Iso639Table,
     equate: pd.DataFrame,
     joshi: list[tuple[str, int]],
-    nllb: dict[str, str],
-    omt: dict[str, str],
+    nllb_levels: dict[str, str],
+    omt_levels: dict[str, str],
     release_id: str,
 ) -> tuple[list[IndicatorObservation], list[QAIssue]]:
     in_scope = {lang.language_key: lang for lang in languages if lang.in_scope}
@@ -90,8 +91,8 @@ def build_reference_observations(
             log.add(glottocode, "joshi_class", next(iter(classes)), "class_0_5", "joshi2020")
 
     by_iso = {lang.iso639_3: key for key, lang in in_scope.items() if lang.iso639_3}
-    for source_id, indicator, levels, rank in (("nllb", "nllb2022_level", nllb, NLLB_RANK.__getitem__),
-                                               ("omt", "omt_level", omt, _omt_rank)):
+    for source_id, indicator, levels, rank in ((nllb.SOURCE_ID, "nllb2022_level", nllb_levels, NLLB_RANK.__getitem__),
+                                               (omt.SOURCE_ID, "omt_level", omt_levels, _omt_rank)):
         collapsed, conflicts = _per_language_level(levels, rank, source_id, release_id)
         issues.extend(conflicts)
         for code, level in collapsed.items():

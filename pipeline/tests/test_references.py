@@ -121,7 +121,7 @@ def test_unmatched_reference_codes_to_qa(references):
     _, qa = references
     issues = {(i.source_id, i.identifier, i.issue_type) for i in qa}
     # Zulu and Afrikaans are in the NLLB/OMT fixtures but not in the fixture language universe.
-    assert ("nllb", "zul", "unmatched_iso") in issues
+    assert ("nllb2022", "zul", "unmatched_iso") in issues
     assert ("omt", "afr", "unmatched_iso") in issues
 
 

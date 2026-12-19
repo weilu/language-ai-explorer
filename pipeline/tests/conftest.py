@@ -2,7 +2,9 @@ from pathlib import Path
 
 import pytest
 
+from lae_pipeline.build import build
 from lae_pipeline.classify import classify_languages
+from lae_pipeline.config import PipelineConfig
 from lae_pipeline.harmonize import build_languages
 from lae_pipeline.sources.byol import load_byol
 from lae_pipeline.sources.fineweb2 import load_fineweb2
@@ -57,3 +59,16 @@ def iso639(fixture_raw_dir):
 @pytest.fixture(scope="session")
 def classified(languages, fineweb2, byol, iso639):
     return classify_languages(languages, fineweb2, byol, iso639, RELEASE_ID)
+
+
+@pytest.fixture(scope="session")
+def fixture_config(tmp_path_factory) -> PipelineConfig:
+    out = tmp_path_factory.mktemp("out")
+    return PipelineConfig(release_id=RELEASE_ID, snapshot_date="2026-12-19", mode="fixture",
+                          raw_dir=FIXTURES, manual_dir=FIXTURES, reference_dir=FIXTURES / "reference",
+                          curated_dir=out / "curated", dist_dir=out / "dist")
+
+
+@pytest.fixture(scope="session")
+def built_release(fixture_config):
+    return build(fixture_config)
