@@ -52,7 +52,7 @@ def opus_code_to_iso3(code: str, iso: Iso639Table) -> str | None:
 
 
 def fetch_opus(session: requests.Session, cfg: PipelineConfig, *, delay_s: float = 1.0) -> list[FetchMeta]:
-    directory = _snapshot_dir(cfg.raw_dir, cfg.release_id)
+    directory = _snapshot_dir(cfg.raw_dir, cfg.snapshot_date)
     listing = download(session, f"{API_URL}?languages=True", directory / "languages.json", SOURCE_ID)
     metas = [listing]
     for code in json.loads(listing.file_path.read_text())["languages"]:

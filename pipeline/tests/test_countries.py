@@ -47,7 +47,7 @@ def test_fetch_follows_pages(tmp_path):
     responses.get(WB_URL, match=[responses.matchers.query_param_matcher(
         {"format": "json", "per_page": "400", "page": "2"})],
         json=[{"page": 2, "pages": 2, "total": 2}, [{"id": "BBB"}]])
-    cfg = PipelineConfig(raw_dir=tmp_path, release_id="2026-12-19")
+    cfg = PipelineConfig(raw_dir=tmp_path, snapshot_date="2026-12-19")
     fetch_worldbank_countries(requests.Session(), cfg)
     meta, rows = json.loads((tmp_path / "worldbank" / "2026-12-19" / "countries.json").read_text())
     assert [r["id"] for r in rows] == ["AAA", "BBB"]
@@ -67,7 +67,7 @@ def test_schema_guard_checks_nested_region_on_every_row(tmp_path):
 @responses.activate
 def test_refetch_failure_keeps_previous_snapshot(tmp_path, monkeypatch):
     responses.get(WB_URL, json=[{"page": 1, "pages": 1, "total": 1}, [{"id": "AAA"}]])
-    cfg = PipelineConfig(raw_dir=tmp_path, release_id="r")
+    cfg = PipelineConfig(raw_dir=tmp_path, snapshot_date="r")
     fetch_worldbank_countries(requests.Session(), cfg)
     snapshot = tmp_path / "worldbank" / "r" / "countries.json"
     original = snapshot.read_text()

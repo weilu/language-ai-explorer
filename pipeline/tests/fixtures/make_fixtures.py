@@ -219,6 +219,9 @@ def slice_nllb(raw: Path) -> None:
     name = "nllb_2022_table1.csv"
     _slice_csv(REPO_ROOT / "data" / "reference" / name, FIXTURES_DIR / "reference" / name,
                lambda r: r["code"].split("_")[0] in codes)
+    # The reviewed crosswalk is copied whole so fixture builds use the same file layout.
+    crosswalk = "census_language_crosswalk.csv"
+    (FIXTURES_DIR / "reference" / crosswalk).write_bytes((REPO_ROOT / "data" / "reference" / crosswalk).read_bytes())
 
 
 def slice_omt(raw: Path) -> None:
@@ -252,7 +255,7 @@ def slice_undata(raw: Path) -> None:
         return r["sex"] == "Both Sexes" or (r["country_or_area"] == "Cambodia" and r["year"] == "2019"
                                             and r["sex"] == "Male" and r["language"] == "Total")
 
-    _slice_csv(src, FIXTURES_DIR / "undata" / UNDATA_SNAPSHOT / name, keep)
+    _slice_csv(src, FIXTURES_DIR / "undata_pop_language" / UNDATA_SNAPSHOT / name, keep)
 
 
 SLICERS = {

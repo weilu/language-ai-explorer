@@ -24,7 +24,7 @@ def _countries_path(raw_dir: Path, release: str) -> Path:
 
 
 def fetch_worldbank_countries(session: requests.Session, cfg: PipelineConfig) -> list[FetchMeta]:
-    dest = _countries_path(cfg.raw_dir, cfg.release_id)
+    dest = _countries_path(cfg.raw_dir, cfg.snapshot_date)
     metas, rows, page, pages = [], [], 1, 1
     while page <= pages:
         url = f"{WB_URL}?format=json&per_page=400&page={page}"

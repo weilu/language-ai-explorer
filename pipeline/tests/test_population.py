@@ -8,8 +8,8 @@ from lae_pipeline.sources.undata import fetch_undata_population, load_undata_pop
 
 from conftest import FIXTURES, RELEASE_ID
 
-CENSUS = FIXTURES / "undata" / "2026-12-19" / "population_by_language.csv"
-CROSSWALK = FIXTURES.parents[2] / "data" / "reference" / "census_language_crosswalk.csv"
+CENSUS = FIXTURES / "undata_pop_language" / "2026-12-19" / "population_by_language.csv"
+CROSSWALK = FIXTURES / "reference" / "census_language_crosswalk.csv"
 
 
 @pytest.fixture(scope="module")
