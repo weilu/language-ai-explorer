@@ -111,9 +111,10 @@ def test_equate_earliest_model_date(references):
     observations, _ = references
     lao = next(o for o in observations if o.language_key == "laoo1244" and o.indicator_id == "equate_models_earliest_date")
     assert lao.value == "2021-03-08"
+    # English has 105,792 models but no recorded date, so the date is unobserved.
     english = next(o for o in observations
                    if o.language_key == "stan1293" and o.indicator_id == "equate_models_earliest_date")
-    assert (english.value, english.missing_reason) == (None, "no_models")
+    assert (english.value, english.missing_reason) == (None, "no_observation")
 
 
 def test_unmatched_reference_codes_to_qa(references):
@@ -122,3 +123,15 @@ def test_unmatched_reference_codes_to_qa(references):
     # Zulu and Afrikaans are in the NLLB/OMT fixtures but not in the fixture language universe.
     assert ("nllb", "zul", "unmatched_iso") in issues
     assert ("omt", "afr", "unmatched_iso") in issues
+
+
+def test_joshi_aliases_deduplicated_and_conflicts_reported(languages, iso639):
+    index = NameIndex({"cent1989": ["Central Khmer"], "laoo1244": ["Lao"]},
+                      {"cent1989": ["Khmer", "Cambodian"], "laoo1244": ["Laotian"]})
+    observations, qa = build_reference_observations(
+        languages, index, iso639, load_equate(FIXTURES / "absent.csv"),
+        [("khmer", 1), ("cambodian", 2), ("lao", 2), ("laotian", 2)], {}, {}, RELEASE_ID)
+    joshi = {(o.language_key, o.value) for o in observations if o.indicator_id == "joshi_class"}
+    assert joshi == {("laoo1244", 2)}
+    [conflict] = [i for i in qa if i.issue_type == "joshi_conflict"]
+    assert conflict.identifier == "cent1989" and "1" in conflict.detail and "2" in conflict.detail
