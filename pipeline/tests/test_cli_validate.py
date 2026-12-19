@@ -1,3 +1,4 @@
+import hashlib
 import json
 import shutil
 
@@ -117,3 +118,26 @@ def test_missing_required_files_detected(cli_dist, tmp_path, victim):
     (copy / victim).unlink()
     _edit_manifest(copy, lambda m: m["files"].pop(victim))
     assert any(victim in e for e in validate_bundle(copy))
+
+
+def test_missing_licence_entry_fails_closed(cli_dist, tmp_path):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    _edit_manifest(copy, lambda m: m.update(sources=[s for s in m["sources"] if s["source_id"] != "equate"]))
+    assert any("equate" in e and "licence" in e for e in validate_bundle(copy))
+
+
+def _rewrite(bundle, rel, text):
+    (bundle / rel).write_text(text)
+    _edit_manifest(bundle, lambda m: m["files"].update({rel: hashlib.sha256(text.encode()).hexdigest()}))
+
+
+@pytest.mark.parametrize("rel, text", [
+    ("regions.json", "{oops"), ("sources.json", "{}"), ("qa-summary.json", "null"),
+    ("countries.json", "[1, 2"), ("languages.json", "null"), ("languages.json", '[{"name": "x"}]'),
+    ("lang/cent1989.json", "[]"), ("lang/cent1989.json", "{bad"),
+])
+def test_checksum_valid_malformed_json_is_an_error(cli_dist, tmp_path, rel, text):
+    copy = _copy_bundle(cli_dist, tmp_path)
+    _rewrite(copy, rel, text)
+    errors = validate_bundle(copy)
+    assert errors and any(rel.split("/")[-1] in e or "languages.json" in e for e in errors)
