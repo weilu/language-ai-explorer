@@ -25,13 +25,15 @@ OTHER = {"other", "others"}
 MULTIPLE_RESPONSE = re.compile(r"more than one (main )?language|multiple[- ]response|multiple languages"
                                r"|counted in each language|two mother tongues|as one of several languages", re.I)
 NOT_PERSONS = re.compile(r"households rather than persons", re.I)
+SUBGROUP_ONLY = re.compile(r"identify as indigenous|persons speaking indigenous languages|selected nationalities", re.I)
 LOW_TIERS = {"very_low", "low"}
 KNOWN_TIERS = {"very_low", "low", "medium", "high"}
 # Categories summing above the total mean people could report several languages.
 EXCLUSIVITY_TOLERANCE = 1.01
 MIN_COVERAGE = 0.80
 
-Status = Literal["available", "partial", "not_mutually_exclusive", "combined_categories", "not_person_count"]
+Status = Literal["available", "partial", "not_mutually_exclusive", "combined_categories", "not_person_count",
+                 "subgroup_only"]
 
 
 @dataclass(frozen=True)
@@ -69,7 +71,7 @@ def _is_combination(label: str, name_index: NameIndex) -> bool:
     the table counts languages a person reads or uses rather than one first
     language. Group names ("Burmese and Related Languages, nec") don't qualify
     because not every part is a language name."""
-    parts = [p.strip() for p in re.split(r",| and ", label) if p.strip()]
+    parts = [p.strip() for p in re.split(r",| and ", label, flags=re.I) if p.strip()]
     if len(parts) < 2 or " and " not in f" {label.casefold()} ":
         return False
     return all(normalize(p) in OTHER or name_index.match(p).status != "none" for p in parts)
@@ -118,6 +120,9 @@ def compute_population_indicators(
         excluded: Status | None = None
         if NOT_PERSONS.search(footnotes):
             excluded = "not_person_count"
+        elif SUBGROUP_ONLY.search(footnotes):
+            # The Total covers one population group, so it can't be a national denominator.
+            excluded = "subgroup_only"
         elif categories["value"].sum() > EXCLUSIVITY_TOLERANCE * total or MULTIPLE_RESPONSE.search(footnotes):
             excluded = "not_mutually_exclusive"
         elif categories["language"].map(lambda label: _is_combination(label, name_index)).any():

@@ -177,3 +177,25 @@ def test_footnotes_exclude_non_person_or_multiple_response_tables(census, glotto
         {"language": "English", "value": 100, "footnotes": footnote}])
     india = {i.country_key: i for i in indicators}["IND"]
     assert (india.status, india.share_low_or_very_low) == (status, None)
+
+
+@pytest.mark.parametrize("footnote", [
+    "Data refer to people in private homes who identify as Indigenous or native and speak their traditional language",
+    "Data refer to persons speaking indigenous languages and who are 3 years of age and over.",
+    "Data refer to selected nationalities by mother tongue.",
+])
+def test_subgroup_only_tables_excluded(census, glottolog, languages, links, classified, footnote):
+    # Argentina 2022's Total covers only Indigenous-language speakers, not the country.
+    indicators, _, _ = _run(census, glottolog, languages, links, classified, [
+        {"language": "Total", "value": 100, "footnotes": footnote},
+        {"language": "English", "value": 100, "footnotes": footnote}])
+    india = {i.country_key: i for i in indicators}["IND"]
+    assert (india.status, india.share_low_or_very_low) == ("subgroup_only", None)
+
+
+@pytest.mark.parametrize("label", ["Hausa AND English", "Hausa And English"])
+def test_combination_detection_ignores_case(census, glottolog, languages, links, classified, label):
+    indicators, _, _ = _run(census, glottolog, languages, links, classified, [
+        {"language": "Total", "value": 100}, {"language": "Hausa", "value": 60},
+        {"language": label, "value": 40}])
+    assert {i.country_key: i for i in indicators}["IND"].status == "combined_categories"
