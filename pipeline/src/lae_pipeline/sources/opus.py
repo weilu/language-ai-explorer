@@ -16,12 +16,14 @@ from lae_pipeline.http import download, is_cached
 from lae_pipeline.models import FetchMeta, IndicatorObservation, LanguageRecord, QAIssue
 from lae_pipeline.observations import ObservationLog
 from lae_pipeline.qa import unmatched_code_issues
+from lae_pipeline.schema import SourceSchemaError
 from lae_pipeline.sources.iso639 import Iso639Table
 
 SOURCE_ID = "opus"
 API_URL = "https://opus.nlpl.eu/opusapi/"
 TARGET = "en"
 METHOD_VERSION = "opus-latest-sum-v1"
+ROW_KEYS = ("corpus", "version", "latest", "alignment_pairs", "source_tokens", "target_tokens")
 
 
 class IncompleteSnapshotError(RuntimeError):
@@ -104,6 +106,8 @@ def load_opus(
         if iso3 is None:
             continue
         for row in json.loads((directory / "pairs" / f"{code}.json").read_text())["corpora"]:
+            if missing := [k for k in ROW_KEYS if k not in row]:
+                raise SourceSchemaError(f"{SOURCE_ID}: missing columns {missing} in pairs/{code}.json")
             if row["latest"] != "True":
                 continue
             corpus = OpusCorpus(row["corpus"], row["version"], _int_or_none(row["alignment_pairs"]),
