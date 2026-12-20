@@ -61,7 +61,7 @@ function Related({ detail }: { detail: LanguageDetail }) {
               </select>
             </label>
           </div>
-          <table className="data-table" aria-label="Most similar languages">
+          <div className="table-scroll"><table className="data-table" aria-label="Most similar languages">
             <thead><tr><th scope="col">Language</th><th scope="col">Distance (0 = identical)</th><th scope="col">Evidence</th></tr></thead>
             <tbody>
               {neighbours.map((n) => (
@@ -72,7 +72,7 @@ function Related({ detail }: { detail: LanguageDetail }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </>
       )}
     </section>
@@ -110,14 +110,14 @@ function TechnicalDetails({ language, detail }: { language: Language; detail: La
       <p className="small muted">Raw sentence pairs per corpus; corpora overlap, so they aren’t unique pairs.</p>
       {detail.opus_corpora === null ? <p className="muted">Not licensed for publication in this release.</p>
         : detail.opus_corpora.length === 0 ? <p className="muted">No OPUS corpora with English.</p> : (
-          <table className="data-table" aria-label="OPUS corpora">
+          <div className="table-scroll"><table className="data-table" aria-label="OPUS corpora">
             <thead><tr><th scope="col">Corpus</th><th scope="col">Version</th><th scope="col">Sentence pairs</th></tr></thead>
             <tbody>
               {detail.opus_corpora.map((c) => (
                 <tr key={`${c.corpus}-${c.version}`}><th scope="row">{c.corpus}</th><td>{c.version}</td><td className="num">{formatCount(c.alignment_pairs)}</td></tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       {detail.census.length > 0 && (
         <>

@@ -8,6 +8,7 @@ import { buildSearchItems } from "./data/search";
 import { CountriesDirectory, LanguagesDirectory } from "./pages/Directories";
 import { CountryPage, RegionPage } from "./pages/Geography";
 import { LanguageProfile } from "./pages/LanguageProfile";
+import { Methodology } from "./pages/Methodology";
 import { NotFound } from "./pages/NotFound";
 import { Overview } from "./pages/Overview";
 
@@ -36,7 +37,7 @@ export default function App() {
         <Route path="/region/:code" element={<RegionPage bundle={bundle} />} />
         <Route path="/languages" element={<LanguagesDirectory bundle={bundle} />} />
         <Route path="/language/:key" element={<LanguageProfile bundle={bundle} />} />
-        <Route path="/methodology" element={<h1 tabIndex={-1}>Methodology</h1>} />
+        <Route path="/methodology" element={<Methodology bundle={bundle} />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

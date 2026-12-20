@@ -54,7 +54,9 @@ a:hover { color: var(--accent-ink); }
 .fixture-banner { background: var(--warn-bg); color: var(--warn-ink); border-bottom: 1px solid #ecd6a7; }
 .fixture-banner p { max-width: 1200px; margin: 0 auto; padding: var(--space-2) var(--space-5); font-size: var(--step--1); }
 
-.page { padding-block: var(--space-6) var(--space-7); display: grid; gap: var(--space-6); }
+/* minmax(0, 1fr) stops wide tables from stretching the page column; they
+   scroll inside .table-scroll instead. */
+.page { padding-block: var(--space-6) var(--space-7); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
 .page-intro { display: grid; gap: var(--space-2); max-width: 72ch; }
 .page-intro p { color: var(--muted); }
 .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: var(--space-5); }
@@ -147,3 +149,4 @@ a:hover { color: var(--accent-ink); }
 .facts dd { margin: 0; }
 details.panel > summary { cursor: pointer; font-weight: 650; color: var(--accent); }
 @media (max-width: 640px) { .facts { grid-template-columns: 1fr; } .capabilities li { flex-direction: column; } }
+.prose p { max-width: 75ch; margin-top: var(--space-3); }
