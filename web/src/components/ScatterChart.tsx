@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import { logRange } from "../data/chart";
 import { TIERS, TIER_LABEL, UNPLOTTED_TEXT, formatCount } from "../data/format";
 import type { Language, Tier, UnplottedReason } from "../data/types";
 
@@ -61,16 +62,19 @@ export function ScatterChart({ languages }: { languages: Language[] }) {
   const container = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const [asTable, setAsTable] = useState(false);
-  const plotted = languages.filter((l) => l.plottable && l.words && l.speakers);
-  const notPlotted = languages.filter((l) => !l.plottable);
+  // Memoised so the plot (and its click handler) is rebuilt only when the data changes.
+  const plotted = useMemo(() => languages.filter((l) => l.plottable && l.words && l.speakers), [languages]);
+  const notPlotted = useMemo(() => languages.filter((l) => !l.plottable), [languages]);
 
   useEffect(() => {
     const node = container.current;
     if (!node || asTable || plotted.length === 0) return;
     let cancelled = false;
+    let purge: (() => void) | undefined;
     delete node.dataset.ready;
     import("plotly.js-cartesian-dist-min").then(({ default: Plotly }) => {
       if (cancelled) return;
+      purge = () => Plotly.purge(node);
       const traces = TIERS.filter((t) => t !== "unknown").map((tier) => {
         const rows = plotted.filter((l) => l.tier === tier);
         return {
@@ -95,8 +99,8 @@ export function ScatterChart({ languages }: { languages: Language[] }) {
         paper_bgcolor: "#ffffff",
         plot_bgcolor: "#ffffff",
         font: { family: "system-ui, sans-serif", size: 12, color: "#1f2d38" },
-        xaxis: { type: "log", title: { text: "Speakers (global estimate, log scale)" }, gridcolor: "#e6ecef" },
-        yaxis: { type: "log", title: { text: "Words of web text (log scale)" }, gridcolor: "#e6ecef", range: [Math.log10(2e3), Math.log10(2e13)] },
+        xaxis: { type: "log", title: { text: "Speakers (global estimate, log scale)" }, gridcolor: "#e6ecef", range: logRange(plotted.map((l) => l.speakers ?? 0)) },
+        yaxis: { type: "log", title: { text: "Words of web text (log scale)" }, gridcolor: "#e6ecef", range: logRange(plotted.map((l) => l.words ?? 0)) },
         legend: { orientation: "h", y: -0.18 },
         shapes,
         hoverlabel: { bgcolor: "#19374c", font: { color: "#ffffff" } },
@@ -113,6 +117,8 @@ export function ScatterChart({ languages }: { languages: Language[] }) {
     });
     return () => {
       cancelled = true;
+      // Purging removes the plot and its plotly_click listener, so handlers never accumulate.
+      purge?.();
     };
   }, [plotted, asTable, navigate]);
 

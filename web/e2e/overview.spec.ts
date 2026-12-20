@@ -109,3 +109,37 @@ test("the chart has a table alternative", async ({ page }) => {
   await page.getByRole("button", { name: "View as table" }).click();
   await expect(page.getByRole("table", { name: "Chart data" })).toContainText("Vietnamese");
 });
+
+test("CSV follows the table's sort order", async ({ page, request }) => {
+  const { languages } = await fixtureData(request);
+  const last = [...languages].sort((a, b) => b.name.localeCompare(a.name))[0]!;
+  await page.goto("#/");
+  await page.getByRole("tab", { name: "Languages" }).click();
+  // Sorted ascending by default; one click on the header sorts descending.
+  await page.getByRole("button", { name: "Language", exact: true }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download CSV" }).click(),
+  ]);
+  const lines = readFileSync((await download.path())!, "utf8").trim().split(/\r\n/);
+  expect(lines[1]!.startsWith(last.name)).toBe(true);
+});
+
+test("re-rendering the chart keeps a single click handler", async ({ page }) => {
+  await page.goto("#/");
+  await page.getByLabel("Text-data level", { exact: true }).selectOption("low");
+  await page.getByRole("button", { name: "Clear filters" }).first().click();
+  const canvas = page.locator('.chart__canvas[data-ready="true"]');
+  const listeners = await canvas.evaluate((el) =>
+    (el as unknown as { _ev?: { listeners: (e: string) => unknown[] } })._ev?.listeners("plotly_click").length);
+  expect(listeners).toBe(1);
+});
+
+test("population figures carry their census context", async ({ page }) => {
+  await page.goto("#/?country=IND");
+  await expect(page.getByRole("group", { name: "Population affected" })).toContainText("Shown with caution");
+  await page.goto("#/");
+  const cambodia = page.getByRole("table", { name: "Countries" }).getByRole("row").filter({ hasText: "Cambodia" });
+  await expect(cambodia).toContainText("census 2019");
+  await expect(page.getByText("don’t change with the language filters")).toBeVisible();
+});

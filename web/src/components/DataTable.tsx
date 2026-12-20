@@ -34,7 +34,8 @@ export function DataTable<T>({ label, rows, columns, csvColumns, exportName, ini
     getPaginationRowModel: getPaginationRowModel(),
     initialState: { pagination: { pageSize } },
   });
-  const visible = table.getFilteredRowModel().rows.map((r) => r.original);
+  // Filtered and sorted, before pagination: the CSV matches what the table shows.
+  const visible = table.getPrePaginationRowModel().rows.map((r) => r.original);
 
   return (
     <div className="data-table-wrap">

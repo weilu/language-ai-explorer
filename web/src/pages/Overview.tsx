@@ -22,6 +22,8 @@ interface GeoRow {
   languages: number;
   lowShare: number | null;
   populationShare: number | null;
+  censusYear: number | null;
+  censusPartial: boolean;
 }
 
 type Tab = "countries" | "regions" | "languages";
@@ -41,14 +43,16 @@ function geoRows(bundle: Bundle, inView: Language[]) {
       const pop = c.population;
       const usable = pop && (pop.status === "available" || pop.status === "partial");
       return { key: c.key, name: c.name, region: c.region_name, languages: langs.length,
-        lowShare: summarise(langs).lowShare, populationShare: usable ? pop.share_low_or_very_low : null };
+        lowShare: summarise(langs).lowShare, populationShare: usable ? pop.share_low_or_very_low : null,
+        censusYear: usable ? pop.census_year : null, censusPartial: Boolean(usable && pop.status === "partial") };
     });
   const regions: GeoRow[] = bundle.regions
     .map((r) => {
       const members = new Set(r.countries);
       // A language spoken in several countries of the region counts once.
       const langs = inView.filter((l) => l.countries.some((c) => members.has(c)));
-      return { key: r.key, name: r.name, region: r.name, languages: langs.length, lowShare: summarise(langs).lowShare, populationShare: null };
+      return { key: r.key, name: r.name, region: r.name, languages: langs.length, lowShare: summarise(langs).lowShare,
+        populationShare: null, censusYear: null, censusPartial: false };
     })
     .filter((r) => r.languages > 0);
   return { countries, regions };
@@ -59,7 +63,12 @@ const countryColumns: ColumnDef<GeoRow, unknown>[] = [
   { accessorKey: "region", header: "Region" },
   { accessorKey: "languages", header: "Languages in view", cell: (c) => <span className="num">{c.row.original.languages}</span> },
   { accessorKey: "lowShare", header: "Low-resource share", sortUndefined: "last", cell: (c) => <span className="num">{formatShare(c.row.original.lowShare)}</span> },
-  { accessorKey: "populationShare", header: "Population affected", sortUndefined: "last", cell: (c) => <span className="num">{formatShare(c.row.original.populationShare)}</span> },
+  {
+    accessorKey: "populationShare", header: "Population affected", sortUndefined: "last",
+    cell: ({ row: { original: r } }) => r.populationShare === null ? "—" : (
+      <span className="num">{formatShare(r.populationShare)} <span className="small muted">(census {r.censusYear}{r.censusPartial ? ", partial coverage" : ""})</span></span>
+    ),
+  },
 ];
 const regionColumns: ColumnDef<GeoRow, unknown>[] = [
   { accessorKey: "name", header: "Region", cell: (c) => <Link to={`/region/${c.row.original.key}`}>{c.row.original.name}</Link> },
@@ -69,6 +78,7 @@ const regionColumns: ColumnDef<GeoRow, unknown>[] = [
 const geoCsv: CsvColumn<GeoRow>[] = [
   { key: "name", header: "Name" }, { key: "region", header: "Region" }, { key: "languages", header: "Languages in view" },
   { key: "lowShare", header: "Low-resource share" }, { key: "populationShare", header: "Population affected share" },
+  { key: "censusYear", header: "Census year" }, { key: "censusPartial", header: "Census coverage below 80%" },
 ];
 
 export function Overview({ bundle }: { bundle: Bundle }) {
@@ -125,8 +135,9 @@ export function Overview({ bundle }: { bundle: Bundle }) {
             exportName="languages" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />}
         </div>
         <p className="small muted">
-          Share columns use languages with a measured text-data level as the denominator. Text-data levels:{" "}
-          {Object.values(TIER_LABEL).join(", ").toLowerCase()}.
+          Low-resource shares count languages with a measured text-data level ({Object.values(TIER_LABEL).slice(0, 4).join(", ").toLowerCase()}).
+          Population shares are national census figures (people whose census language is low-resource, out of everyone
+          with a stated language); they don’t change with the language filters.
         </p>
       </section>
     </>
