@@ -2,7 +2,10 @@ import { Route, Routes } from "react-router";
 
 import { EmptyState } from "./components/EmptyState";
 import { Layout } from "./components/Layout";
+import { SearchBox } from "./components/SearchBox";
 import { useBundle } from "./data/load";
+import { buildSearchItems } from "./data/search";
+import { LanguageProfile } from "./pages/LanguageProfile";
 import { NotFound } from "./pages/NotFound";
 
 export default function App() {
@@ -22,14 +25,14 @@ export default function App() {
   }
   const { bundle } = state;
   return (
-    <Layout manifest={bundle.manifest}>
+    <Layout manifest={bundle.manifest} search={<SearchBox items={buildSearchItems(bundle)} />}>
       <Routes>
         <Route path="/" element={<h1 tabIndex={-1}>Overview</h1>} />
         <Route path="/countries" element={<h1 tabIndex={-1}>Countries and regions</h1>} />
         <Route path="/country/:iso3" element={<h1 tabIndex={-1}>Country</h1>} />
         <Route path="/region/:code" element={<h1 tabIndex={-1}>Region</h1>} />
         <Route path="/languages" element={<h1 tabIndex={-1}>Languages</h1>} />
-        <Route path="/language/:key" element={<h1 tabIndex={-1}>Language</h1>} />
+        <Route path="/language/:key" element={<LanguageProfile bundle={bundle} />} />
         <Route path="/methodology" element={<h1 tabIndex={-1}>Methodology</h1>} />
         <Route path="*" element={<NotFound />} />
       </Routes>

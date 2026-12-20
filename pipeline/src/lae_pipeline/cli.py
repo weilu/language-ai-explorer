@@ -12,6 +12,7 @@ import requests
 from lae_pipeline.build import BuildResult, ModeMismatchError, build
 from lae_pipeline.config import PipelineConfig
 from lae_pipeline.export import export_bundle
+from lae_pipeline.site import InvalidBundleError, assemble_site
 from lae_pipeline.sources import byol, fineweb2, glottolog, iso639, joshi, omt, opus, worldbank
 from lae_pipeline.validate import Floors, validate_bundle
 
@@ -46,6 +47,9 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_parser("export", parents=[common], help="write the publication bundle")
     validate = sub.add_parser("validate", parents=[common], help="check an exported bundle")
     validate.add_argument("--expect-mode", choices=("production", "fixture"))
+    site = sub.add_parser("site", parents=[common], help="assemble the static site from a web build and the bundle")
+    site.add_argument("--web-dist", type=Path, required=True, help="web build directory or prebuilt .tar.gz")
+    site.add_argument("--out", type=Path, help="site directory (default: <dist-dir>/site)")
     everything = sub.add_parser("all", parents=[common], help="fetch, build, export and validate")
     everything.add_argument("--skip-fetch", action="store_true")
     return parser
@@ -96,6 +100,12 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     elif args.command == "validate":
         return _validate(cfg, args.expect_mode)
+    elif args.command == "site":
+        try:
+            print(f"site: {assemble_site(args.web_dist, cfg.dist_dir / 'data', args.out or cfg.dist_dir / 'site')}")
+        except InvalidBundleError as exc:
+            print(f"ERROR: {exc}")
+            return 1
     elif args.command == "all":
         if not args.skip_fetch:
             _fetch(cfg, None)

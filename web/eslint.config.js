@@ -11,4 +11,8 @@ export default tseslint.config(
     rules: { ...reactHooks.configs.recommended.rules },
   },
   { files: ["src/data/**/*.ts"], rules: { "@typescript-eslint/no-explicit-any": "error" } },
+  {
+    files: ["e2e/**/*.mjs"],
+    languageOptions: { globals: { process: "readonly", console: "readonly", URL: "readonly" } },
+  },
 );
