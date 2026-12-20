@@ -3,3 +3,4 @@ dist/
 e2e/.out/
 playwright-report/
 test-results/
+*.tsbuildinfo

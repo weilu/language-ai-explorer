@@ -1,1 +1,0 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/components/emptystate.tsx","./src/components/fixturebanner.tsx","./src/components/layout.tsx","./src/data/format.test.ts","./src/data/format.ts","./src/data/load.ts","./src/data/types.ts","./src/pages/notfound.tsx","./vite.config.ts"],"version":"5.9.3"}
