@@ -1,0 +1,145 @@
+import { readFileSync } from "node:fs";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { fixtureData, inRegion } from "./helpers";
+
+const figure = (page: Page, name: string) => page.getByRole("group", { name });
+
+test("headline figures state their denominators", async ({ page, request }) => {
+  const { languages } = await fixtureData(request);
+  const unknown = languages.filter((l) => l.tier === "unknown").length;
+  await page.goto("#/");
+  await expect(figure(page, "Languages in view")).toContainText(String(languages.length));
+  const share = figure(page, "Low-resource share");
+  await expect(share).toContainText(`of ${languages.length - unknown} measured languages`);
+  await expect(share).toContainText(`${unknown} with no measurement`);
+  await expect(figure(page, "Population affected")).toContainText("country pages");
+});
+
+test("a region filter updates figures, chart and table together and survives reload", async ({ page, request }) => {
+  const { languages, countries } = await fixtureData(request);
+  const ssf = inRegion(languages, countries, "SSF");
+  await page.goto("#/");
+  await page.getByLabel("Region", { exact: true }).selectOption("SSF");
+  await expect(page).toHaveURL(/region=SSF/);
+  await expect(figure(page, "Languages in view")).toContainText(String(ssf.length));
+  await expect(page.getByTestId("chart-count")).toHaveText(`${ssf.filter((l) => l.plottable).length} plotted`);
+  await page.getByRole("tab", { name: "Languages" }).click();
+  await expect(page.getByRole("table").getByRole("row")).toHaveCount(ssf.length + 1);
+  await page.reload();
+  await expect(figure(page, "Languages in view")).toContainText(String(ssf.length));
+});
+
+test("the share for one country matches the pipeline's own aggregate", async ({ page, request }) => {
+  const { countries } = await fixtureData(request);
+  const khm = countries.find((c) => c.key === "KHM")!;
+  await page.goto("#/?country=KHM");
+  await expect(figure(page, "Low-resource share")).toContainText(`${Math.round(khm.low_share! * 100)}%`);
+});
+
+test("filters that match nothing show an empty state with a way back", async ({ page, request }) => {
+  const { languages, countries } = await fixtureData(request);
+  expect(inRegion(languages, countries, "ECS").filter((l) => l.tier === "very_low")).toEqual([]);
+  await page.goto("#/?region=ECS&tier=very_low");
+  await expect(figure(page, "Languages in view")).toContainText("0");
+  await expect(page.getByText("No languages match these filters").first()).toBeVisible();
+  await expect(page.getByText("NaN")).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear filters" }).first().click();
+  await expect(figure(page, "Languages in view")).toContainText(String(languages.length));
+});
+
+test("languages that can't be plotted are listed with the reason", async ({ page }) => {
+  await page.goto("#/");
+  const notPlotted = page.getByTestId("not-plotted");
+  await notPlotted.getByText(/not plotted/).click();
+  await expect(notPlotted).toContainText("Hausa");
+  await expect(notPlotted).toContainText("no speaker estimate");
+});
+
+test("CSV download contains the rows in view", async ({ page, request }) => {
+  const { languages, countries } = await fixtureData(request);
+  const ssf = inRegion(languages, countries, "SSF");
+  await page.goto("#/?region=SSF");
+  await page.getByRole("tab", { name: "Languages" }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download CSV" }).click(),
+  ]);
+  const lines = readFileSync((await download.path())!, "utf8").trim().split(/\r\n/);
+  expect(lines[0]).toContain("Language");
+  expect(lines).toHaveLength(ssf.length + 1);
+});
+
+interface PlotlyAxis { l2p: (v: number) => number; _offset: number }
+interface PlotlyDiv extends HTMLElement {
+  data: { x: number[]; y: number[]; customdata: string[] }[];
+  _fullLayout: { xaxis: PlotlyAxis; yaxis: PlotlyAxis };
+}
+
+test("clicking a point on the chart opens that language", async ({ page }) => {
+  await page.goto("#/");
+  const canvas = page.locator('.chart__canvas[data-ready="true"]');
+  await canvas.scrollIntoViewIfNeeded();
+  // Ask Plotly where the point is (log axes take log10 values) rather than
+  // scanning hover labels, which overlapping points make unreliable.
+  const point = await canvas.evaluate((el, key) => {
+    const gd = el as PlotlyDiv;
+    for (const trace of gd.data) {
+      const i = trace.customdata.indexOf(key);
+      if (i < 0) continue;
+      const { xaxis, yaxis } = gd._fullLayout;
+      const box = gd.getBoundingClientRect();
+      return {
+        x: box.left + xaxis._offset + xaxis.l2p(Math.log10(trace.x[i]!)),
+        y: box.top + yaxis._offset + yaxis.l2p(Math.log10(trace.y[i]!)),
+      };
+    }
+    return null;
+  }, "viet1252");
+  expect(point).not.toBeNull();
+  await page.mouse.move(point!.x, point!.y, { steps: 4 });
+  await expect(page.locator(".hovertext").filter({ hasText: "Vietnamese" })).toBeAttached();
+  await page.mouse.click(point!.x, point!.y);
+  await expect(page).toHaveURL(/#\/language\/viet1252$/);
+});
+
+test("the chart has a table alternative", async ({ page }) => {
+  await page.goto("#/");
+  await page.getByRole("button", { name: "View as table" }).click();
+  await expect(page.getByRole("table", { name: "Chart data" })).toContainText("Vietnamese");
+});
+
+test("CSV follows the table's sort order", async ({ page, request }) => {
+  const { languages } = await fixtureData(request);
+  const last = [...languages].sort((a, b) => b.name.localeCompare(a.name))[0]!;
+  await page.goto("#/");
+  await page.getByRole("tab", { name: "Languages" }).click();
+  // Sorted ascending by default; one click on the header sorts descending.
+  await page.getByRole("button", { name: "Language", exact: true }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download CSV" }).click(),
+  ]);
+  const lines = readFileSync((await download.path())!, "utf8").trim().split(/\r\n/);
+  expect(lines[1]!.startsWith(last.name)).toBe(true);
+});
+
+test("re-rendering the chart keeps a single click handler", async ({ page }) => {
+  await page.goto("#/");
+  await page.getByLabel("Text-data level", { exact: true }).selectOption("low");
+  await page.getByRole("button", { name: "Clear filters" }).first().click();
+  const canvas = page.locator('.chart__canvas[data-ready="true"]');
+  const listeners = await canvas.evaluate((el) =>
+    (el as unknown as { _ev?: { listeners: (e: string) => unknown[] } })._ev?.listeners("plotly_click").length);
+  expect(listeners).toBe(1);
+});
+
+test("population figures carry their census context", async ({ page }) => {
+  await page.goto("#/?country=IND");
+  await expect(page.getByRole("group", { name: "Population affected" })).toContainText("Shown with caution");
+  await page.goto("#/");
+  const cambodia = page.getByRole("table", { name: "Countries" }).getByRole("row").filter({ hasText: "Cambodia" });
+  await expect(cambodia).toContainText("census 2019");
+  await expect(page.getByText("don’t change with the language filters")).toBeVisible();
+});
