@@ -7,12 +7,12 @@ import { EmptyState } from "../components/EmptyState";
 import { FilterBar } from "../components/FilterBar";
 import { Figures } from "../components/Figures";
 import { ScatterChart } from "../components/ScatterChart";
-import { TierBadge } from "../components/TierBadge";
+import { EMPTY_FILTERS, languageCsv, languageColumns } from "../components/columns";
 import { TierDistribution } from "../components/TierDistribution";
 import { summarise } from "../data/aggregate";
 import type { CsvColumn } from "../data/csv";
 import { applyFilters, parseFilters, toParams, type Filters } from "../data/filters";
-import { TIER_LABEL, formatCount, formatShare } from "../data/format";
+import { TIER_LABEL, formatShare } from "../data/format";
 import type { Bundle, Language } from "../data/types";
 
 interface GeoRow {
@@ -32,7 +32,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "regions", label: "Regions" },
   { id: "languages", label: "Languages" },
 ];
-const EMPTY = "No languages match these filters.";
 
 function geoRows(bundle: Bundle, inView: Language[]) {
   const byCountry = new Map<string, Language[]>();
@@ -76,22 +75,10 @@ const regionColumns: ColumnDef<GeoRow, unknown>[] = [
   { accessorKey: "languages", header: "Languages in view", cell: (c) => <span className="num">{c.row.original.languages}</span> },
   { accessorKey: "lowShare", header: "Low-resource share", sortUndefined: "last", cell: (c) => <span className="num">{formatShare(c.row.original.lowShare)}</span> },
 ];
-const languageColumns: ColumnDef<Language, unknown>[] = [
-  { accessorKey: "name", header: "Language", cell: (c) => <Link to={`/language/${c.row.original.key}`}>{c.row.original.name}</Link> },
-  { accessorKey: "family", header: "Family" },
-  { accessorKey: "tier", header: "Text-data level", cell: (c) => <TierBadge tier={c.row.original.tier} /> },
-  { accessorKey: "words", header: "Words", sortUndefined: "last", cell: (c) => <span className="num">{formatCount(c.row.original.words)}</span> },
-  { accessorKey: "speakers", header: "Speakers", sortUndefined: "last", cell: (c) => <span className="num">{formatCount(c.row.original.speakers)}</span> },
-];
 const geoCsv: CsvColumn<GeoRow>[] = [
   { key: "name", header: "Name" }, { key: "region", header: "Region" }, { key: "languages", header: "Languages in view" },
   { key: "lowShare", header: "Low-resource share" }, { key: "populationShare", header: "Population affected share" },
   { key: "censusYear", header: "Census year" }, { key: "censusPartial", header: "Census coverage below 80%" },
-];
-const languageCsv: CsvColumn<Language>[] = [
-  { key: "name", header: "Language" }, { key: "iso", header: "ISO 639-3" }, { key: "key", header: "Glottocode" },
-  { key: "family", header: "Family" }, { key: "tier", header: "Text-data level" }, { key: "words", header: "Words" },
-  { key: "speakers", header: "Speakers (global estimate)" }, { key: "opus_pairs", header: "OPUS sentence pairs with English (raw)" },
 ];
 
 export function Overview({ bundle }: { bundle: Bundle }) {
@@ -119,7 +106,7 @@ export function Overview({ bundle }: { bundle: Bundle }) {
       <Figures summary={summary} population={singleCountry?.population} />
       {inView.length === 0 ? (
         <section className="panel">
-          <EmptyState title={EMPTY.replace(".", "")}>
+          <EmptyState title={EMPTY_FILTERS.replace(".", "")}>
             <button type="button" className="button" onClick={() => setFilters({})}>Clear filters</button>
           </EmptyState>
         </section>
@@ -141,11 +128,11 @@ export function Overview({ bundle }: { bundle: Bundle }) {
         </div>
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
           {tab === "countries" && <DataTable label="Countries" rows={countries} columns={countryColumns} csvColumns={geoCsv}
-            exportName="countries" initialSort={[{ id: "name", desc: false }]} empty={EMPTY} />}
+            exportName="countries" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />}
           {tab === "regions" && <DataTable label="Regions" rows={regions} columns={regionColumns} csvColumns={geoCsv}
-            exportName="regions" initialSort={[{ id: "name", desc: false }]} empty={EMPTY} />}
+            exportName="regions" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />}
           {tab === "languages" && <DataTable label="Languages" rows={inView} columns={languageColumns} csvColumns={languageCsv}
-            exportName="languages" initialSort={[{ id: "name", desc: false }]} empty={EMPTY} />}
+            exportName="languages" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />}
         </div>
         <p className="small muted">
           Low-resource shares count languages with a measured text-data level ({Object.values(TIER_LABEL).slice(0, 4).join(", ").toLowerCase()}).

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import type { Bundle, Country, Language, Manifest, QaCount, Region, Source } from "./types";
+import type { Bundle, Country, Language, LanguageDetail, Manifest, QaCount, Region, Source } from "./types";
 
 export const SCHEMA_VERSION = "1";
 // Relative to the page so the site works under any Posit Connect content path.
@@ -45,4 +45,30 @@ export function useBundle(): BundleState {
     };
   }, []);
   return state;
+}
+
+export type DetailState =
+  | { status: "loading" }
+  | { status: "error"; error: string }
+  | { status: "ready"; detail: LanguageDetail };
+
+export function useLanguageDetail(key: string | undefined): DetailState & { retry: () => void } {
+  const [attempt, setAttempt] = useState(0);
+  // Results are tagged with their request, so a new key or retry reads as
+  // loading until its own response arrives.
+  const request = `${key}#${attempt}`;
+  const [result, setResult] = useState<{ request: string; state: DetailState } | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    let active = true;
+    getJson<LanguageDetail>(`lang/${key}.json`).then(
+      (detail) => active && setResult({ request, state: { status: "ready", detail } }),
+      (error: unknown) => active && setResult({ request, state: { status: "error", error: String(error) } }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [key, request]);
+  const state: DetailState = result?.request === request ? result.state : { status: "loading" };
+  return { ...state, retry: () => setAttempt((n) => n + 1) };
 }

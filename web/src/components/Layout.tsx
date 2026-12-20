@@ -15,9 +15,14 @@ export function Layout({ manifest, search, children }: { manifest: Manifest; sea
   const location = useLocation();
   const main = useRef<HTMLElement>(null);
 
+  const previousPath = useRef(location.pathname);
+
   // Move focus to the new page's heading so keyboard and screen-reader users
-  // land on the content after navigation.
+  // land on the content after navigation; on first load focus stays at the top.
+  // Comparing paths (not a first-run flag) survives StrictMode's effect replay.
   useEffect(() => {
+    if (previousPath.current === location.pathname) return;
+    previousPath.current = location.pathname;
     main.current?.querySelector<HTMLElement>("h1")?.focus();
   }, [location.pathname]);
 

@@ -134,7 +134,8 @@ export function ScatterChart({ languages }: { languages: Language[] }) {
       {plotted.length === 0 ? null : asTable ? (
         <ChartTable languages={plotted} />
       ) : (
-        <div ref={container} className="chart__canvas" role="img"
+        // "figure", not "img": Plotly adds focusable toolbar buttons inside.
+        <div ref={container} className="chart__canvas" role="figure"
           aria-label={`Scatterplot of ${plotted.length} languages: speakers against words of web text, coloured by text-data level`} />
       )}
       {notPlotted.length > 0 && <NotPlotted languages={notPlotted} />}
