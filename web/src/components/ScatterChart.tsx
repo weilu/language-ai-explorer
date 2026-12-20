@@ -68,6 +68,7 @@ export function ScatterChart({ languages }: { languages: Language[] }) {
     const node = container.current;
     if (!node || asTable || plotted.length === 0) return;
     let cancelled = false;
+    delete node.dataset.ready;
     import("plotly.js-cartesian-dist-min").then(({ default: Plotly }) => {
       if (cancelled) return;
       const traces = TIERS.filter((t) => t !== "unknown").map((tier) => {
@@ -99,7 +100,11 @@ export function ScatterChart({ languages }: { languages: Language[] }) {
         legend: { orientation: "h", y: -0.18 },
         shapes,
         hoverlabel: { bgcolor: "#19374c", font: { color: "#ffffff" } },
-      }, { displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d"] });
+      }, { displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d"] })
+        .then(() => {
+          // Lets tests (and assistive tooling) know layout and event binding are done.
+          if (!cancelled) node.dataset.ready = "true";
+        });
       (node as unknown as { on: (e: string, cb: (ev: { points: { customdata: string }[] }) => void) => void })
         .on("plotly_click", (event) => {
           const key = event.points[0]?.customdata;

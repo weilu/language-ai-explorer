@@ -71,23 +71,37 @@ test("CSV download contains the rows in view", async ({ page, request }) => {
   expect(lines).toHaveLength(ssf.length + 1);
 });
 
+interface PlotlyAxis { l2p: (v: number) => number; _offset: number }
+interface PlotlyDiv extends HTMLElement {
+  data: { x: number[]; y: number[]; customdata: string[] }[];
+  _fullLayout: { xaxis: PlotlyAxis; yaxis: PlotlyAxis };
+}
+
 test("clicking a point on the chart opens that language", async ({ page }) => {
   await page.goto("#/");
-  const points = page.locator(".scatterlayer .point");
-  await expect(points.first()).toBeAttached();
-  const count = await points.count();
-  await page.locator(".chart__canvas").scrollIntoViewIfNeeded();
-  // Plotly detects hover and clicks on its drag layer above the points, so drive the real mouse.
-  for (let i = 0; i < count; i += 1) {
-    const box = (await points.nth(i).boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
-    if (await page.locator(".hovertext").filter({ hasText: "Vietnamese" }).count()) {
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-      await expect(page).toHaveURL(/#\/language\/viet1252$/);
-      return;
+  const canvas = page.locator('.chart__canvas[data-ready="true"]');
+  await canvas.scrollIntoViewIfNeeded();
+  // Ask Plotly where the point is (log axes take log10 values) rather than
+  // scanning hover labels, which overlapping points make unreliable.
+  const point = await canvas.evaluate((el, key) => {
+    const gd = el as PlotlyDiv;
+    for (const trace of gd.data) {
+      const i = trace.customdata.indexOf(key);
+      if (i < 0) continue;
+      const { xaxis, yaxis } = gd._fullLayout;
+      const box = gd.getBoundingClientRect();
+      return {
+        x: box.left + xaxis._offset + xaxis.l2p(Math.log10(trace.x[i]!)),
+        y: box.top + yaxis._offset + yaxis.l2p(Math.log10(trace.y[i]!)),
+      };
     }
-  }
-  throw new Error("Vietnamese point not found");
+    return null;
+  }, "viet1252");
+  expect(point).not.toBeNull();
+  await page.mouse.move(point!.x, point!.y, { steps: 4 });
+  await expect(page.locator(".hovertext").filter({ hasText: "Vietnamese" })).toBeAttached();
+  await page.mouse.click(point!.x, point!.y);
+  await expect(page).toHaveURL(/#\/language\/viet1252$/);
 });
 
 test("the chart has a table alternative", async ({ page }) => {
