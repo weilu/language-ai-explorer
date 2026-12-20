@@ -1,4 +1,5 @@
 import json
+import shutil
 import tarfile
 
 import pytest
@@ -58,3 +59,36 @@ def test_archive_paths_cannot_escape(dist_data, tmp_path):
     with pytest.raises(InvalidBundleError):
         assemble_site(evil, dist_data, tmp_path / "site")
     assert not (tmp_path / "escaped.txt").exists()
+
+
+def _copy(dist_data, tmp_path):
+    copy = tmp_path / "data"
+    shutil.copytree(dist_data, copy)
+    return copy
+
+
+def test_symlinks_in_bundle_are_refused(web_dist, dist_data, tmp_path):
+    private = tmp_path / "private"
+    private.mkdir()
+    (private / "secret.txt").write_text("secret")
+    copy = _copy(dist_data, tmp_path)
+    (copy / "extra").symlink_to(private, target_is_directory=True)
+    with pytest.raises(InvalidBundleError, match="symlink"):
+        assemble_site(web_dist, copy, tmp_path / "site")
+    assert not (tmp_path / "site").exists()
+
+
+def test_web_build_must_have_index(dist_data, tmp_path):
+    empty = tmp_path / "empty-web"
+    empty.mkdir()
+    with pytest.raises(InvalidBundleError, match="index.html"):
+        assemble_site(empty, dist_data, tmp_path / "site")
+
+
+def test_production_floors_apply(web_dist, dist_data, tmp_path):
+    copy = _copy(dist_data, tmp_path)
+    manifest = json.loads((copy / "manifest.json").read_text())
+    manifest["mode"] = "production"
+    (copy / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(InvalidBundleError, match="expected at least"):
+        assemble_site(web_dist, copy, tmp_path / "site")
