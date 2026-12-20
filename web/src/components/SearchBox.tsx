@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router";
 
 import { hrefFor, search, type SearchItem, type SearchKind } from "../data/search";
@@ -16,6 +16,10 @@ export function SearchBox({ items }: { items: SearchItem[] }) {
   const results = useMemo(() => search(items, query), [items, query]);
   const expanded = open && results.length > 0;
 
+  useEffect(() => {
+    if (expanded && active >= 0) document.getElementById(`${id}-opt-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [expanded, active, id]);
+
   function choose(item: SearchItem) {
     setQuery("");
     setOpen(false);
@@ -30,8 +34,11 @@ export function SearchBox({ items }: { items: SearchItem[] }) {
       setActive((i) => Math.min(i + 1, results.length - 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
+      setOpen(true);
       setActive((i) => Math.max(i - 1, 0));
     } else if (event.key === "Enter") {
+      // Dismissed or hidden suggestions must not trigger navigation.
+      if (!expanded) return;
       const item = results[active >= 0 ? active : 0];
       if (item) {
         event.preventDefault();

@@ -18,7 +18,8 @@ createServer((req, res) => {
   }
   const rel = decodeURIComponent(url.pathname.slice(MOUNT.length)) || "index.html";
   const file = path.join(root, rel);
-  if (!file.startsWith(root)) {
+  // Require the separator so a sibling such as "site-private" isn't treated as inside.
+  if (file !== root && !file.startsWith(root + path.sep)) {
     res.writeHead(403).end();
     return;
   }
