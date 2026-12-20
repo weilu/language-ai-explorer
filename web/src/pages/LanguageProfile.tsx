@@ -151,7 +151,11 @@ export function LanguageProfile({ bundle }: { bundle: Bundle }) {
         <div className="figure">
           <div className="figure__value"><TierBadge tier={language.tier} /></div>
           <div className="figure__label">Text-data level</div>
-          <p className="figure__note">{language.words === null ? "No text-data measurement." : `${formatCount(language.words)} words of web text (FineWeb2).`}</p>
+          <p className="figure__note">
+            {language.words === null ? "No text-data measurement."
+              // FineWeb2 excludes English; the pipeline takes its size from BYOL (FineWeb v1).
+              : `${formatCount(language.words)} words of web text (${language.iso === "eng" ? "BYOL, from FineWeb" : "FineWeb2"}).`}
+          </p>
         </div>
         <div className="figure">
           <div className="figure__value num">{formatCount(language.speakers)}</div>
