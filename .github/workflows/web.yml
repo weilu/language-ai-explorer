@@ -1,0 +1,27 @@
+name: web
+
+on:
+  pull_request:
+    paths: ["web/**", "pipeline/**", ".github/workflows/web.yml"]
+  push:
+    branches: [main]
+    paths: ["web/**", "pipeline/**", ".github/workflows/web.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+          cache-dependency-path: web/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - run: yarn lint
+      - run: yarn typecheck
+      - run: yarn test
+      - run: yarn build
