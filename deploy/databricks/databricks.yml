@@ -1,0 +1,158 @@
+# Databricks Asset Bundle for the Language AI Resource Explorer release job.
+# See README.md in this directory for setup. Nothing here holds credentials:
+# the Posit Connect API key comes from a Databricks secret at run time.
+bundle:
+  name: language_ai_explorer
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for curated tables and the data volume
+    default: prd_mega
+  schema:
+    description: Schema for curated tables and the data volume
+    default: slangu252
+  volume:
+    description: UC volume holding raw sources, manual/reference data, builds and the site
+    default: vlangu252
+  release_id:
+    description: Data release identifier (YYYY-MM-DD)
+    default: "2026-12-19"
+  snapshot_date:
+    description: Snapshot of date-pinned sources (World Bank, ISO 639-3, OPUS) in the volume
+    default: "2026-12-19"
+  secret_scope:
+    description: Databricks secret scope holding the Posit Connect API key
+    default: connect
+  secret_key:
+    description: Key of the Posit Connect API key within the scope
+    default: connect_api_key
+  policy_id:
+    description: Cluster policy for job compute ("Job Compute")
+    default: 6063B59EF1000832
+
+artifacts:
+  lae_pipeline:
+    type: whl
+    path: ../../pipeline
+    build: uv build --wheel
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-6102124407836814.14.azuredatabricks.net
+
+resources:
+  jobs:
+    release:
+      name: language_ai_explorer_release
+      max_concurrent_runs: 1
+      job_clusters:
+        - job_cluster_key: main
+          new_cluster: &cluster
+            policy_id: ${var.policy_id}
+            apply_policy_default_values: true
+            spark_version: 16.4.x-scala2.12
+            data_security_mode: SINGLE_USER
+            # The policy fixes these values but still requires them to be stated.
+            autoscale:
+              min_workers: 1
+              max_workers: 4
+        # Only the publishing cluster references the secret, so the data tasks
+        # run even before the Posit Connect key has been stored.
+        - job_cluster_key: publish
+          new_cluster:
+            <<: *cluster
+            spark_env_vars:
+              CONNECT_API_KEY: "{{secrets/${var.secret_scope}/${var.secret_key}}}"
+      # Job parameters can be overridden per run (`bundle run --params`), unlike
+      # bundle variables, which are fixed when the bundle is deployed.
+      parameters:
+        - name: volume_root
+          default: /Volumes/${var.catalog}/${var.schema}/${var.volume}/language_ai_explorer
+        - name: connect_server
+          default: ""
+        - name: connect_content_guid
+          default: ""
+        - name: posit_mode
+          default: "--dry-run"
+      tasks:
+        - task_key: build
+          job_cluster_key: main
+          libraries: [{ whl: ../../pipeline/dist/*.whl }]
+          python_wheel_task:
+            package_name: lae_pipeline
+            entry_point: lae
+            parameters:
+              - build
+              - --mode=production
+              - --release-id=${var.release_id}
+              - --snapshot-date=${var.snapshot_date}
+              - "--raw-dir={{job.parameters.volume_root}}/raw"
+              - "--manual-dir={{job.parameters.volume_root}}/manual"
+              - "--reference-dir={{job.parameters.volume_root}}/reference"
+              - "--curated-dir={{job.parameters.volume_root}}/curated"
+              - "--dist-dir={{job.parameters.volume_root}}/dist"
+        - task_key: export
+          depends_on: [{ task_key: build }]
+          job_cluster_key: main
+          libraries: [{ whl: ../../pipeline/dist/*.whl }]
+          python_wheel_task:
+            package_name: lae_pipeline
+            entry_point: lae
+            parameters:
+              - "export"
+              - "--release-id=${var.release_id}"
+              - "--curated-dir={{job.parameters.volume_root}}/curated"
+              - "--dist-dir={{job.parameters.volume_root}}/dist"
+        - task_key: validate
+          depends_on: [{ task_key: export }]
+          job_cluster_key: main
+          libraries: [{ whl: ../../pipeline/dist/*.whl }]
+          python_wheel_task:
+            package_name: lae_pipeline
+            entry_point: lae
+            parameters:
+              - "validate"
+              - "--expect-mode=production"
+              - "--dist-dir={{job.parameters.volume_root}}/dist"
+        - task_key: site
+          depends_on: [{ task_key: validate }]
+          job_cluster_key: main
+          libraries: [{ whl: ../../pipeline/dist/*.whl }]
+          python_wheel_task:
+            package_name: lae_pipeline
+            entry_point: lae
+            parameters:
+              - "site"
+              - "--web-dist={{job.parameters.volume_root}}/web/web-dist.tar.gz"
+              - "--dist-dir={{job.parameters.volume_root}}/dist"
+        - task_key: publish_uc
+          depends_on: [{ task_key: validate }]
+          job_cluster_key: main
+          libraries: [{ whl: ../../pipeline/dist/*.whl }]
+          python_wheel_task:
+            package_name: lae_pipeline
+            entry_point: lae
+            parameters:
+              - "publish-uc"
+              - "--catalog=${var.catalog}"
+              - "--schema=${var.schema}"
+              - "--release-id=${var.release_id}"
+              - "--curated-dir={{job.parameters.volume_root}}/curated"
+        - task_key: publish_posit
+          depends_on: [{ task_key: site }]
+          job_cluster_key: publish
+          libraries:
+            - whl: ../../pipeline/dist/*.whl
+            - pypi: { package: "rsconnect-python==1.28.2" }
+          python_wheel_task:
+            package_name: lae_pipeline
+            entry_point: lae
+            parameters:
+              - "publish-posit"
+              - "{{job.parameters.posit_mode}}"
+              - "--server={{job.parameters.connect_server}}"
+              - "--content-guid={{job.parameters.connect_content_guid}}"
+              - "--dist-dir={{job.parameters.volume_root}}/dist"

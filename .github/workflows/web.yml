@@ -25,6 +25,12 @@ jobs:
       - run: yarn typecheck
       - run: yarn test
       - run: yarn build
+      # Prebuilt frontend for the Databricks job, which doesn't assume Node on the cluster.
+      - run: tar -czf web-dist.tar.gz -C dist .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist-${{ github.sha }}
+          path: web/web-dist.tar.gz
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
