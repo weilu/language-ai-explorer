@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -12,6 +13,8 @@ import requests
 from lae_pipeline.build import BuildResult, ModeMismatchError, build
 from lae_pipeline.config import PipelineConfig
 from lae_pipeline.export import export_bundle
+from lae_pipeline.publish_posit import PublishRefused, PublishVerificationError, publish
+from lae_pipeline.publish_uc import write_tables
 from lae_pipeline.site import InvalidBundleError, assemble_site
 from lae_pipeline.sources import byol, fineweb2, glottolog, iso639, joshi, omt, opus, worldbank
 from lae_pipeline.validate import Floors, validate_bundle
@@ -50,6 +53,14 @@ def _parser() -> argparse.ArgumentParser:
     site = sub.add_parser("site", parents=[common], help="assemble the static site from a web build and the bundle")
     site.add_argument("--web-dist", type=Path, required=True, help="web build directory or prebuilt .tar.gz")
     site.add_argument("--out", type=Path, help="site directory (default: <dist-dir>/site)")
+    uc = sub.add_parser("publish-uc", parents=[common], help="write curated tables to Unity Catalog (Databricks)")
+    uc.add_argument("--catalog", required=True)
+    uc.add_argument("--schema", required=True)
+    posit = sub.add_parser("publish-posit", parents=[common], help="deploy the site to Posit Connect (dry run by default)")
+    posit.add_argument("--site", type=Path, help="site directory (default: <dist-dir>/site)")
+    posit.add_argument("--server", default=os.environ.get("CONNECT_SERVER"))
+    posit.add_argument("--content-guid", default=os.environ.get("CONNECT_CONTENT_GUID"))
+    posit.add_argument("--no-dry-run", action="store_true", help="actually deploy")
     everything = sub.add_parser("all", parents=[common], help="fetch, build, export and validate")
     everything.add_argument("--skip-fetch", action="store_true")
     return parser
@@ -106,6 +117,21 @@ def main(argv: list[str] | None = None) -> int:
         except InvalidBundleError as exc:
             print(f"ERROR: {exc}")
             return 1
+    elif args.command == "publish-uc":
+        for name in write_tables(BuildResult.load(cfg), args.catalog, args.schema):
+            print(f"wrote {name}")
+    elif args.command == "publish-posit":
+        if not args.server or not args.content_guid:
+            print("ERROR: --server and --content-guid (or CONNECT_SERVER / CONNECT_CONTENT_GUID) are required")
+            return 1
+        try:
+            result = publish(args.site or cfg.dist_dir / "site", server=args.server, content_guid=args.content_guid,
+                             api_key=os.environ.get("CONNECT_API_KEY"), dry_run=not args.no_dry_run)
+        except (PublishRefused, PublishVerificationError) as exc:
+            print(f"ERROR: {exc}")
+            return 1
+        if result.deployed:
+            print(f"deployed release {result.live_release} to {args.server}")
     elif args.command == "all":
         if not args.skip_fetch:
             _fetch(cfg, None)
