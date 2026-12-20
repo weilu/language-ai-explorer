@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Summary } from "../data/aggregate";
 import { POPULATION_STATUS_TEXT, formatShare } from "../data/format";
+import { hasCensusShare } from "../data/population";
 import type { Population } from "../data/types";
 
 function Figure({ label, value, children }: { label: string; value: string; children: ReactNode }) {
@@ -15,7 +16,7 @@ function Figure({ label, value, children }: { label: string; value: string; chil
 }
 
 export function Figures({ summary, population }: { summary: Summary; population?: Population | null }) {
-  const usable = population && (population.status === "available" || population.status === "partial");
+  const usable = hasCensusShare(population);
   return (
     <section className="figures" aria-label="Headline figures">
       <Figure label="Languages in view" value={summary.total.toLocaleString("en")}>

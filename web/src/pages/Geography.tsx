@@ -7,13 +7,14 @@ import { TierDistribution } from "../components/TierDistribution";
 import { EMPTY_FILTERS, languageCsv, languageColumns } from "../components/columns";
 import { summarise } from "../data/aggregate";
 import { POPULATION_STATUS_TEXT, formatShare } from "../data/format";
+import { hasCensusShare } from "../data/population";
 import type { Bundle, Language, Population } from "../data/types";
 import { NotFound } from "./NotFound";
 
 const CENSUS_TITLE = "Population whose census language is low-resource";
 
 function CensusPanel({ population }: { population: Population | null }) {
-  const usable = population && (population.status === "available" || population.status === "partial");
+  const usable = hasCensusShare(population);
   return (
     <section className="panel" aria-labelledby="census-title">
       <h2 id="census-title">{CENSUS_TITLE}</h2>

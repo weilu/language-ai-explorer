@@ -2,7 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Link } from "react-router";
 
 import type { CsvColumn } from "../data/csv";
-import { formatCount } from "../data/format";
+import { formatCount, formatShare } from "../data/format";
 import type { Language } from "../data/types";
 import { TierBadge } from "./TierBadge";
 
@@ -21,3 +21,7 @@ export const languageCsv: CsvColumn<Language>[] = [
 ];
 
 export const EMPTY_FILTERS = "No languages match these filters.";
+
+export function shareCell(value: number | null) {
+  return <span className="num">{formatShare(value)}</span>;
+}

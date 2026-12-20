@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 import responses
 
+from lae_pipeline.cli import main
 from lae_pipeline.export import export_bundle
 from lae_pipeline.publish_posit import PublishRefused, PublishVerificationError, publish
 from lae_pipeline.publish_uc import write_tables
@@ -136,3 +137,9 @@ def test_empty_tables_clear_their_release_partition(built_release, tmp_path):
     assert "prd_mega.slangu252.opus_corpora" not in [entry[0] for entry in spark.log]
     assert spark.sql_log == ["DELETE FROM prd_mega.slangu252.opus_corpora WHERE release_id = 'test'"]
     assert "prd_mega.slangu252.opus_corpora" in names
+
+
+def test_publish_mode_rejects_anything_but_known_values(capsys):
+    with pytest.raises(SystemExit):
+        main(["publish-posit", "--publish-mode=--site=/tmp/evil", "--server=x", "--content-guid=y"])
+    assert "invalid choice" in capsys.readouterr().err

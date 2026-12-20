@@ -73,7 +73,7 @@ yarn e2e              # builds the fixture bundle and site, serves it at /conten
 
 ## Deployment
 
-The Databricks job and the Posit Connect publishing steps are described in [`deploy/databricks/README.md`](deploy/databricks/README.md). `lae publish-posit` is a dry run unless `--no-dry-run` is given, and refuses fixture or invalid bundles.
+The Databricks job and the Posit Connect publishing steps are described in [`deploy/databricks/README.md`](deploy/databricks/README.md). `lae publish-posit` is a dry run unless `--publish-mode deploy` is given, and refuses fixture or invalid bundles.
 
 ## Licences
 
