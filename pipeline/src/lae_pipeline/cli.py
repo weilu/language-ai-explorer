@@ -60,7 +60,10 @@ def _parser() -> argparse.ArgumentParser:
     posit.add_argument("--site", type=Path, help="site directory (default: <dist-dir>/site)")
     posit.add_argument("--server", default=os.environ.get("CONNECT_SERVER"))
     posit.add_argument("--content-guid", default=os.environ.get("CONNECT_CONTENT_GUID"))
-    posit.add_argument("--no-dry-run", action="store_true", help="actually deploy")
+    mode = posit.add_mutually_exclusive_group()
+    # --dry-run is the default; it exists so a job parameter can name either mode explicitly.
+    mode.add_argument("--dry-run", action="store_true", help="print the deploy command only (default)")
+    mode.add_argument("--no-dry-run", action="store_true", help="actually deploy")
     everything = sub.add_parser("all", parents=[common], help="fetch, build, export and validate")
     everything.add_argument("--skip-fetch", action="store_true")
     return parser

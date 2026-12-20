@@ -27,3 +27,6 @@ __pycache__/
 *.egg-info/
 .superpowers/
 build/
+
+# Databricks bundle local state
+.databricks/

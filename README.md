@@ -57,7 +57,23 @@ uv run lae all           # all four steps
 - **EQUATE is a manual download** (the site rejects scripted requests). To refresh it, download the CSV, place it in `data/manual/equate/` and update its `_fetch.json`. Only the AI Resources sub-index and its measures are used.
 - **OPUS counts are raw and overlapping**, not unique sentence pairs. Swahili is filed under the macrolanguage code `sw` in OPUS, so the individual language `swh` shows no OPUS count. It is reported in the QA summary, not merged.
 - **Related languages are candidates for investigation**, not validated transfer recommendations.
-- **Not yet exercised in MEGA Databricks or on Posit Connect:** the deployment wrapper is in progress.
+- **Posit Connect deploy not yet run for real:** it needs a server, a content GUID and the API key in a Databricks secret.
+
+## Web app
+
+```bash
+cd web
+yarn install          # the corporate firewall blocks the default npm registry; yarn's works
+yarn dev              # needs a bundle in web/public/data (copy dist/data there)
+yarn test             # unit tests
+yarn e2e              # builds the fixture bundle and site, serves it at /content/test-guid/, runs Playwright
+```
+
+`lae site --web-dist web/dist` assembles the deployable site (web build plus validated bundle) in `dist/site`.
+
+## Deployment
+
+The Databricks job and the Posit Connect publishing steps are described in [`deploy/databricks/README.md`](deploy/databricks/README.md). `lae publish-posit` is a dry run unless `--no-dry-run` is given, and refuses fixture or invalid bundles.
 
 ## Licences
 
