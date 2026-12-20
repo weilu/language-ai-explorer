@@ -1,0 +1,37 @@
+import { expect, test } from "@playwright/test";
+
+test("language profile shows level, speakers caveat, evidence gaps and candidates", async ({ page }) => {
+  await page.goto("#/language/viet1252");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vietnamese");
+  await expect(page.getByText("global estimate compiled by BYOL; not a country count")).toBeVisible();
+  await expect(page.getByText("No evaluation evidence in this release")).toHaveCount(3);
+  const related = page.getByRole("region", { name: "Related languages" });
+  await expect(related).toContainText("candidates for investigation, not validated transfer recommendations");
+  await expect(related.getByRole("list").getByRole("link", { name: "Muong" })).toBeVisible();
+  await related.getByLabel("Similarity measure").selectOption("syntactic");
+  await expect(related.getByRole("table", { name: "Most similar languages" })).toContainText("shared");
+});
+
+test("technical details expand to show sources behind the profile", async ({ page }) => {
+  await page.goto("#/language/viet1252");
+  await page.getByText("Technical details").click();
+  const details = page.getByTestId("technical-details");
+  await expect(details).toContainText("Latn");
+  await expect(details).toContainText("not comparable to BYOL tiers");
+});
+
+test("unknown language keys show a not-found page", async ({ page }) => {
+  await page.goto("#/language/zzzz9999");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Language not found");
+});
+
+test("a failed detail request offers a retry that recovers", async ({ page }) => {
+  await page.route("**/data/lang/viet1252.json", (route) => route.abort());
+  await page.goto("#/language/viet1252");
+  const retry = page.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible();
+  await expect(page.getByText(/Check your connection and try again\. Data release test\./)).toBeVisible();
+  await page.unroute("**/data/lang/viet1252.json");
+  await retry.click();
+  await expect(page.getByRole("region", { name: "Related languages" })).toBeVisible();
+});
