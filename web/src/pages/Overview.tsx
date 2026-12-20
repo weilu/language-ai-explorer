@@ -1,18 +1,20 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 
 import { DataTable } from "../components/DataTable";
 import { EmptyState } from "../components/EmptyState";
 import { FilterBar } from "../components/FilterBar";
 import { Figures } from "../components/Figures";
 import { ScatterChart } from "../components/ScatterChart";
-import { EMPTY_FILTERS, languageCsv, languageColumns } from "../components/columns";
+import { EMPTY_FILTERS, languageCsv, languageColumns, shareCell } from "../components/columns";
 import { TierDistribution } from "../components/TierDistribution";
+import { useUrlFilters } from "../components/useUrlFilters";
 import { summarise } from "../data/aggregate";
 import type { CsvColumn } from "../data/csv";
-import { applyFilters, parseFilters, toParams, type Filters } from "../data/filters";
+import { applyFilters } from "../data/filters";
 import { TIER_LABEL, formatShare } from "../data/format";
+import { hasCensusShare } from "../data/population";
 import type { Bundle, Language } from "../data/types";
 
 interface GeoRow {
@@ -41,7 +43,7 @@ function geoRows(bundle: Bundle, inView: Language[]) {
     .map((c) => {
       const langs = byCountry.get(c.key)!;
       const pop = c.population;
-      const usable = pop && (pop.status === "available" || pop.status === "partial");
+      const usable = hasCensusShare(pop);
       return { key: c.key, name: c.name, region: c.region_name, languages: langs.length,
         lowShare: summarise(langs).lowShare, populationShare: usable ? pop.share_low_or_very_low : null,
         censusYear: usable ? pop.census_year : null, censusPartial: Boolean(usable && pop.status === "partial") };
@@ -62,7 +64,7 @@ const countryColumns: ColumnDef<GeoRow, unknown>[] = [
   { accessorKey: "name", header: "Country", cell: (c) => <Link to={`/country/${c.row.original.key}`}>{c.row.original.name}</Link> },
   { accessorKey: "region", header: "Region" },
   { accessorKey: "languages", header: "Languages in view", cell: (c) => <span className="num">{c.row.original.languages}</span> },
-  { accessorKey: "lowShare", header: "Low-resource share", sortUndefined: "last", cell: (c) => <span className="num">{formatShare(c.row.original.lowShare)}</span> },
+  { accessorKey: "lowShare", header: "Low-resource share", sortUndefined: "last", cell: (c) => shareCell(c.row.original.lowShare) },
   {
     accessorKey: "populationShare", header: "Population affected", sortUndefined: "last",
     cell: ({ row: { original: r } }) => r.populationShare === null ? "—" : (
@@ -73,7 +75,7 @@ const countryColumns: ColumnDef<GeoRow, unknown>[] = [
 const regionColumns: ColumnDef<GeoRow, unknown>[] = [
   { accessorKey: "name", header: "Region", cell: (c) => <Link to={`/region/${c.row.original.key}`}>{c.row.original.name}</Link> },
   { accessorKey: "languages", header: "Languages in view", cell: (c) => <span className="num">{c.row.original.languages}</span> },
-  { accessorKey: "lowShare", header: "Low-resource share", sortUndefined: "last", cell: (c) => <span className="num">{formatShare(c.row.original.lowShare)}</span> },
+  { accessorKey: "lowShare", header: "Low-resource share", sortUndefined: "last", cell: (c) => shareCell(c.row.original.lowShare) },
 ];
 const geoCsv: CsvColumn<GeoRow>[] = [
   { key: "name", header: "Name" }, { key: "region", header: "Region" }, { key: "languages", header: "Languages in view" },
@@ -82,10 +84,7 @@ const geoCsv: CsvColumn<GeoRow>[] = [
 ];
 
 export function Overview({ bundle }: { bundle: Bundle }) {
-  const [params, setParams] = useSearchParams();
-  const query = params.toString();
-  const filters = useMemo(() => parseFilters(new URLSearchParams(query)), [query]);
-  const setFilters = (f: Filters) => setParams(toParams(f), { replace: true });
+  const [filters, setFilters] = useUrlFilters();
   const [tab, setTab] = useState<Tab>("countries");
 
   const inView = useMemo(() => applyFilters(bundle, filters), [bundle, filters]);
