@@ -28,10 +28,10 @@ interface GeoRow {
   censusPartial: boolean;
 }
 
-type Tab = "countries" | "regions" | "languages";
+type Tab = "regions" | "countries" | "languages";
 const TABS: { id: Tab; label: string }[] = [
-  { id: "countries", label: "Countries" },
   { id: "regions", label: "Regions" },
+  { id: "countries", label: "Countries" },
   { id: "languages", label: "Languages" },
 ];
 
@@ -85,7 +85,7 @@ const geoCsv: CsvColumn<GeoRow>[] = [
 
 export function Overview({ bundle }: { bundle: Bundle }) {
   const [filters, setFilters] = useUrlFilters();
-  const [tab, setTab] = useState<Tab>("countries");
+  const [tab, setTab] = useState<Tab>("regions");
 
   const inView = useMemo(() => applyFilters(bundle, filters), [bundle, filters]);
   const summary = summarise(inView);
@@ -126,15 +126,15 @@ export function Overview({ bundle }: { bundle: Bundle }) {
           </div>
         </div>
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-          {tab === "countries" && <DataTable label="Countries" rows={countries} columns={countryColumns} csvColumns={geoCsv}
-            exportName="countries" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />}
           {tab === "regions" && <DataTable label="Regions" rows={regions} columns={regionColumns} csvColumns={geoCsv}
             exportName="regions" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />}
+          {tab === "countries" && <DataTable label="Countries" rows={countries} columns={countryColumns} csvColumns={geoCsv}
+            exportName="countries" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />}
           {tab === "languages" && <DataTable label="Languages" rows={inView} columns={languageColumns} csvColumns={languageCsv}
             exportName="languages" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />}
         </div>
         <p className="small muted">
-          Low-resource shares count languages with a measured text-data level ({Object.values(TIER_LABEL).slice(0, 4).join(", ").toLowerCase()}).
+          Low-resource shares count languages with a measured resource level ({Object.values(TIER_LABEL).slice(0, 4).join(", ").toLowerCase()}).
           Population shares are national census figures (people whose census language is low-resource, out of everyone
           with a stated language); they don’t change with the language filters.
         </p>

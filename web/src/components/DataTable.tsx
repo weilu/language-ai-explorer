@@ -1,5 +1,5 @@
 import {
-  flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
+  flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type ColumnDef, type SortingState,
 } from "@tanstack/react-table";
 import { useState } from "react";
@@ -19,30 +19,24 @@ interface Props<T> {
 
 export function DataTable<T>({ label, rows, columns, csvColumns, exportName, initialSort, empty, pageSize = 25 }: Props<T>) {
   const [sorting, setSorting] = useState<SortingState>(initialSort);
-  const [globalFilter, setGlobalFilter] = useState("");
   // The app doesn't use the React Compiler, so TanStack's non-memoizable return value is fine.
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: rows,
     columns,
-    state: { sorting, globalFilter },
+    state: { sorting },
     onSortingChange: setSorting,
-    onGlobalFilterChange: setGlobalFilter,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     initialState: { pagination: { pageSize } },
   });
-  // Filtered and sorted, before pagination: the CSV matches what the table shows.
+  // Sorted, before pagination: the CSV matches what the table shows.
   const visible = table.getPrePaginationRowModel().rows.map((r) => r.original);
 
   return (
     <div className="data-table-wrap">
       <div className="data-table__tools">
-        <label className="visually-hidden" htmlFor={`${exportName}-filter`}>Filter {label}</label>
-        <input id={`${exportName}-filter`} className="search__input" type="search" placeholder={`Filter ${label.toLowerCase()}`}
-          value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} />
         <button type="button" className="button" disabled={visible.length === 0}
           onClick={() => downloadCsv(`${exportName}.csv`, toCsv(visible, csvColumns))}>Download CSV</button>
       </div>

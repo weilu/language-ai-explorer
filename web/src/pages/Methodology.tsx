@@ -28,7 +28,7 @@ export function Methodology({ bundle }: { bundle: Bundle }) {
       </section>
 
       <section className="panel prose" aria-labelledby="m-tiers">
-        <h2 id="m-tiers">Text-data levels</h2>
+        <h2 id="m-tiers">Resource levels</h2>
         <p>
           Each language’s level follows the BYOL thresholds applied to FineWeb2 word counts: very low up to 5 million
           words, low up to 2 billion, medium up to 100 billion, and high above that. English comes from BYOL, because

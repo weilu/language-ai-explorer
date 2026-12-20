@@ -52,7 +52,7 @@ function GeographyPage({ title, subtitle, languages, population }: {
   const summary = summarise(languages);
   return (
     <>
-      <nav aria-label="Breadcrumb" className="small"><Link to="/countries">Countries and regions</Link></nav>
+      <nav aria-label="Breadcrumb" className="small"><Link to="/countries">Regions and countries</Link></nav>
       <section className="page-intro">
         <h1 tabIndex={-1}>{title}</h1>
         <p>{subtitle}</p>

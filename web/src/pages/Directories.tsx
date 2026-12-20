@@ -33,7 +33,7 @@ export function CountriesDirectory({ bundle }: { bundle: Bundle }) {
   return (
     <>
       <section className="page-intro">
-        <h1 tabIndex={-1}>Countries and regions</h1>
+        <h1 tabIndex={-1}>Regions and countries</h1>
         <p>Language resource gaps by country and World Bank region. Regions count each language once.</p>
       </section>
       <section className="panel" aria-labelledby="regions-title">

@@ -1,4 +1,4 @@
-# Language AI Resource Explorer
+# AI Language Gaps
 
 A static, policy-facing explorer of where languages, and the countries and regions that speak them, lack the digital text data AI systems need. It brings together existing research data (Glottolog, FineWeb2/BYOL, EQUATE, OPUS, URIEL+, Joshi et al. 2020, NLLB/Meta resource levels and UN census language tables). It is not a readiness index or a ranking.
 

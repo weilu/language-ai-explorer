@@ -24,7 +24,7 @@ function NotPlotted({ languages }: { languages: Language[] }) {
   }
   return (
     <details className="not-plotted" data-testid="not-plotted">
-      <summary>{languages.length.toLocaleString("en")} languages not plotted</summary>
+      <summary>{languages.length.toLocaleString("en")} language{languages.length === 1 ? "" : "s"} not plotted</summary>
       {[...byReason.entries()].map(([reason, items]) => (
         <p key={reason} className="small">
           <strong>{items.length.toLocaleString("en")} with {UNPLOTTED_TEXT[reason]}:</strong>{" "}
@@ -136,7 +136,7 @@ export function ScatterChart({ languages }: { languages: Language[] }) {
       ) : (
         // "figure", not "img": Plotly adds focusable toolbar buttons inside.
         <div ref={container} className="chart__canvas" role="figure"
-          aria-label={`Scatterplot of ${plotted.length} languages: speakers against words of web text, coloured by text-data level`} />
+          aria-label={`Scatterplot of ${plotted.length} languages: speakers against words of web text, coloured by resource level`} />
       )}
       {notPlotted.length > 0 && <NotPlotted languages={notPlotted} />}
     </section>

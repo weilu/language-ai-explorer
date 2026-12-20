@@ -127,7 +127,7 @@ test("CSV follows the table's sort order", async ({ page, request }) => {
 
 test("re-rendering the chart keeps a single click handler", async ({ page }) => {
   await page.goto("#/");
-  await page.getByLabel("Text-data level", { exact: true }).selectOption("low");
+  await page.getByLabel("Resource level", { exact: true }).selectOption("low");
   await page.getByRole("button", { name: "Clear filters" }).first().click();
   const canvas = page.locator('.chart__canvas[data-ready="true"]');
   const listeners = await canvas.evaluate((el) =>
@@ -139,7 +139,34 @@ test("population figures carry their census context", async ({ page }) => {
   await page.goto("#/?country=IND");
   await expect(page.getByRole("group", { name: "Population affected" })).toContainText("Shown with caution");
   await page.goto("#/");
+  await page.getByRole("tab", { name: "Countries" }).click();
   const cambodia = page.getByRole("table", { name: "Countries" }).getByRole("row").filter({ hasText: "Cambodia" });
   await expect(cambodia).toContainText("census 2019");
   await expect(page.getByText("don’t change with the language filters")).toBeVisible();
+});
+
+test("the data tables open on regions, then countries, then languages", async ({ page }) => {
+  await page.goto("#/");
+  const tabs = page.getByRole("tablist", { name: "Table" }).getByRole("tab");
+  await expect(tabs).toHaveText(["Regions", "Countries", "Languages"]);
+  await expect(page.getByRole("tab", { name: "Regions" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("table", { name: "Regions" })).toBeVisible();
+});
+
+test("country and family filters accept a typed name", async ({ page, request }) => {
+  const { languages } = await fixtureData(request);
+  await page.goto("#/");
+  await page.getByLabel("Country", { exact: true }).fill("Cambodia");
+  await expect(page).toHaveURL(/country=KHM/);
+  const family = languages.find((l) => l.countries.includes("KHM"))!.family;
+  await page.getByLabel("Language family", { exact: true }).fill(family);
+  await expect.poll(() => new URLSearchParams(page.url().split("?")[1]).get("family")).toBe(family);
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.getByLabel("Country", { exact: true })).toHaveValue("");
+  await expect(figure(page, "Languages in view")).toContainText(String(languages.length));
+});
+
+test("the filter bar is the only filter for the tables", async ({ page }) => {
+  await page.goto("#/languages");
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
 });
