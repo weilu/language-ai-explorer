@@ -20,11 +20,10 @@ export function Figures({ summary, population }: { summary: Summary; population?
   return (
     <section className="figures" aria-label="Headline figures">
       <Figure label="Languages in view" value={summary.total.toLocaleString("en")}>
-        Living languages in Glottolog for this selection.
+        Living languages in Glottolog for this selection; {summary.unknown.toLocaleString("en")} with no text measurement.
       </Figure>
       <Figure label="Low-resource share" value={formatShare(summary.lowShare)}>
-        Very low or low text data, of {summary.known.toLocaleString("en")} measured languages;{" "}
-        {summary.unknown.toLocaleString("en")} with no measurement.
+        Very low or low text data, of {summary.known.toLocaleString("en")} measured languages.
       </Figure>
       {usable ? (
         <Figure label="Population affected" value={formatShare(population.share_low_or_very_low)}>

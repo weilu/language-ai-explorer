@@ -13,7 +13,8 @@ test("headline figures state their denominators", async ({ page, request }) => {
   await expect(figure(page, "Languages in view")).toContainText(String(languages.length));
   const share = figure(page, "Low-resource share");
   await expect(share).toContainText(`of ${languages.length - unknown} measured languages`);
-  await expect(share).toContainText(`${unknown} with no measurement`);
+  await expect(share).not.toContainText("no measurement");
+  await expect(figure(page, "Languages in view")).toContainText(`${unknown} with no text measurement`);
   const speakers = (tiers: string[]) => languages.filter((l) => tiers.includes(l.tier)).reduce((t, l) => t + (l.speakers ?? 0), 0);
   const speakerShare = speakers(["very_low", "low"]) / speakers(["very_low", "low", "medium", "high"]);
   const speakerFigure = figure(page, "Speakers of low-resource languages");
@@ -29,7 +30,7 @@ test("a region filter updates figures, chart and table together and survives rel
   await page.getByLabel("Region", { exact: true }).selectOption("SSF");
   await expect(page).toHaveURL(/region=SSF/);
   await expect(figure(page, "Languages in view")).toContainText(String(ssf.length));
-  await expect(page.getByTestId("chart-count")).toHaveText(`${ssf.filter((l) => l.plottable).length} plotted`);
+  await expect(page.getByTestId("chart-count")).toHaveText(`${ssf.filter((l) => l.plottable).length} of ${ssf.length} languages plotted`);
   await page.getByRole("tab", { name: "Languages" }).click();
   await expect(page.getByRole("table").getByRole("row")).toHaveCount(ssf.length + 1);
   await page.reload();
@@ -174,4 +175,11 @@ test("country and family filters accept a typed name", async ({ page, request })
 test("the filter bar is the only filter for the tables", async ({ page }) => {
   await page.goto("#/languages");
   await expect(page.getByRole("searchbox")).toHaveCount(0);
+});
+
+test("the resource level bars cover measured languages only", async ({ page }) => {
+  await page.goto("#/");
+  const panel = page.getByRole("region", { name: "Languages by resource level" });
+  await expect(panel.getByRole("listitem")).toHaveText([/^Very low/, /^Low/, /^Medium/, /^High/]);
+  await expect(panel).toContainText("Bars show measured languages");
 });
