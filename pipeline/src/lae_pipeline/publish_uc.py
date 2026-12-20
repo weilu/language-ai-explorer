@@ -30,13 +30,19 @@ def write_tables(build: BuildResult, catalog: str, schema: str, spark=None) -> l
     names = []
     for table, path in paths.items():
         df = pd.read_parquet(path)
+        name = f"{catalog}.{schema}.{table}"
+        names.append(name)
+        if df.empty:
+            # Spark can't infer a schema from an empty frame; clearing the
+            # release's partition keeps re-runs from leaving stale rows behind.
+            if spark.catalog.tableExists(name):
+                spark.sql(f"DELETE FROM {name} WHERE {RELEASE_COLUMN} = '{build.release_id}'")
+            continue
         if RELEASE_COLUMN not in df.columns:
             df[RELEASE_COLUMN] = build.release_id
-        name = f"{catalog}.{schema}.{table}"
         (spark.createDataFrame(df).write.format("delta").mode("overwrite")
          .option("replaceWhere", f"{RELEASE_COLUMN} = '{build.release_id}'")
          .option("mergeSchema", "true")
          .partitionBy(RELEASE_COLUMN)
          .saveAsTable(name))
-        names.append(name)
     return names

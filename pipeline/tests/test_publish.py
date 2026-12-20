@@ -1,5 +1,8 @@
+import dataclasses
 import json
 import shutil
+
+import pandas as pd
 
 import pytest
 import responses
@@ -39,8 +42,12 @@ class FakeWriter:
 
 
 class FakeSpark:
-    def __init__(self):
-        self.log = []
+    def __init__(self, existing=()):
+        self.log, self.sql_log, self.existing = [], [], set(existing)
+        self.catalog = type("Catalog", (), {"tableExists": lambda _, name: name in self.existing})()
+
+    def sql(self, statement):
+        self.sql_log.append(statement)
 
     def createDataFrame(self, pdf):
         writer = FakeWriter(self.log, list(pdf.columns))
@@ -118,3 +125,14 @@ def test_real_deploy_requires_api_key(site, tmp_path, monkeypatch):
     monkeypatch.setattr("lae_pipeline.publish_posit.validate_bundle", lambda *a, **k: [])
     with pytest.raises(PublishRefused, match="CONNECT_API_KEY"):
         publish(production_copy(site, tmp_path), server=SERVER, content_guid=GUID, api_key=None, dry_run=False)
+
+
+def test_empty_tables_clear_their_release_partition(built_release, tmp_path):
+    empty = tmp_path / "opus_corpora.parquet"
+    pd.DataFrame().to_parquet(empty, index=False)
+    release = dataclasses.replace(built_release, tables={**built_release.tables, "opus_corpora": empty})
+    spark = FakeSpark(existing={"prd_mega.slangu252.opus_corpora"})
+    names = write_tables(release, "prd_mega", "slangu252", spark=spark)
+    assert "prd_mega.slangu252.opus_corpora" not in [entry[0] for entry in spark.log]
+    assert spark.sql_log == ["DELETE FROM prd_mega.slangu252.opus_corpora WHERE release_id = 'test'"]
+    assert "prd_mega.slangu252.opus_corpora" in names
