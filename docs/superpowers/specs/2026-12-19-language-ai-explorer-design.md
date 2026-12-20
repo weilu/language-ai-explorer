@@ -127,6 +127,7 @@ Limitations stated in the UI: census language concepts vary (mother tongue, home
 |---|---|
 | Hugging Face / ATLAS | No count endpoint; would require paginating the full catalogue; counts are availability proxies of limited policy value |
 | WALS / Grambank direct | Covered indirectly through URIEL+ (which integrates Grambank); direct feature browsing is not an MVP need |
+| LDC and ELRA catalogues (the "labeled data" sources behind Joshi et al. 2020) | Investigated 2026-12-20 and not ingested. LDC's catalogue was in maintenance and offers no API or metadata download. ELRA's catalogue has no API, and its robots.txt asks crawlers to wait 60 s per request, so the whole catalogue would take hours to days and its terms are unreviewed. The aggregators that index both by ISO 639-3 sit behind bot protection: OLAC (now hosted at Cologne; OAI-PMH and per-language pages), its Penn Libraries mirror (now a redirect to OLAC) and CLARIN VLO (Anubis proof-of-work). We do not circumvent operator bot protection. No usable dumps exist on GitHub or Hugging Face, and Wayback snapshots are sparse. Joshi's classes already encode these counts as of 2020, and EQUATE's `datasets_n` / `archival_gb` give current "resources exist" proxies. Follow-up: request a metadata export or a harvester allowlist from OLAC or LDC. |
 
 ### 4.8 Curated tables
 
