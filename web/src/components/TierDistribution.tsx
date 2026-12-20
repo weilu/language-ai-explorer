@@ -1,0 +1,29 @@
+import type { Summary } from "../data/aggregate";
+import { TIERS, TIER_LABEL } from "../data/format";
+
+export function TierDistribution({ summary }: { summary: Summary }) {
+  return (
+    <section className="panel" aria-labelledby="distribution-title">
+      <h2 id="distribution-title">Languages by text-data level</h2>
+      <ul className="distribution">
+        {TIERS.map((tier) => {
+          const n = summary.tierCounts[tier];
+          const width = summary.total ? (100 * n) / summary.total : 0;
+          return (
+            <li key={tier} className="distribution__row">
+              <span>{TIER_LABEL[tier]}</span>
+              <span className="num">{n.toLocaleString("en")}</span>
+              <span className="distribution__bar" aria-hidden="true">
+                <span style={{ width: `${width}%`, background: `var(--tier-${tier})` }} />
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="small muted">
+        Levels follow BYOL thresholds on FineWeb2 word counts: very low up to 5 million words, low up to 2 billion,
+        medium up to 100 billion, high above. A large speaker population doesn’t guarantee digital text.
+      </p>
+    </section>
+  );
+}

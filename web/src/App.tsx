@@ -7,6 +7,7 @@ import { useBundle } from "./data/load";
 import { buildSearchItems } from "./data/search";
 import { LanguageProfile } from "./pages/LanguageProfile";
 import { NotFound } from "./pages/NotFound";
+import { Overview } from "./pages/Overview";
 
 export default function App() {
   const state = useBundle();
@@ -27,7 +28,7 @@ export default function App() {
   return (
     <Layout manifest={bundle.manifest} search={<SearchBox items={buildSearchItems(bundle)} />}>
       <Routes>
-        <Route path="/" element={<h1 tabIndex={-1}>Overview</h1>} />
+        <Route path="/" element={<Overview bundle={bundle} />} />
         <Route path="/countries" element={<h1 tabIndex={-1}>Countries and regions</h1>} />
         <Route path="/country/:iso3" element={<h1 tabIndex={-1}>Country</h1>} />
         <Route path="/region/:code" element={<h1 tabIndex={-1}>Region</h1>} />

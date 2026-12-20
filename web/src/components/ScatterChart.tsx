@@ -1,0 +1,132 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router";
+
+import { TIERS, TIER_LABEL, UNPLOTTED_TEXT, formatCount } from "../data/format";
+import type { Language, Tier, UnplottedReason } from "../data/types";
+
+// Tier boundaries in words (BYOL thresholds), drawn as horizontal strata.
+const BANDS: [Tier, number, number][] = [
+  ["very_low", 1, 5e6],
+  ["low", 5e6, 2e9],
+  ["medium", 2e9, 1e11],
+  ["high", 1e11, 1e14],
+];
+const TIER_COLOUR: Record<Tier, string> = {
+  very_low: "#b96c55", low: "#c39544", medium: "#64a4a5", high: "#31816d", unknown: "#a6adb2",
+};
+
+function NotPlotted({ languages }: { languages: Language[] }) {
+  const byReason = new Map<UnplottedReason, Language[]>();
+  for (const l of languages) {
+    if (!l.unplotted_reason) continue;
+    byReason.set(l.unplotted_reason, [...(byReason.get(l.unplotted_reason) ?? []), l]);
+  }
+  return (
+    <details className="not-plotted" data-testid="not-plotted">
+      <summary>{languages.length.toLocaleString("en")} languages not plotted</summary>
+      {[...byReason.entries()].map(([reason, items]) => (
+        <p key={reason} className="small">
+          <strong>{items.length.toLocaleString("en")} with {UNPLOTTED_TEXT[reason]}:</strong>{" "}
+          {items.slice(0, 40).map((l, i) => (
+            <span key={l.key}>{i > 0 && ", "}<Link to={`/language/${l.key}`}>{l.name}</Link></span>
+          ))}
+          {items.length > 40 && `, and ${items.length - 40} more`}
+        </p>
+      ))}
+    </details>
+  );
+}
+
+function ChartTable({ languages }: { languages: Language[] }) {
+  return (
+    <div className="table-scroll">
+      <table aria-label="Chart data" className="data-table">
+        <thead><tr><th scope="col">Language</th><th scope="col">Speakers</th><th scope="col">Words</th><th scope="col">Level</th></tr></thead>
+        <tbody>
+          {languages.map((l) => (
+            <tr key={l.key}>
+              <th scope="row"><Link to={`/language/${l.key}`}>{l.name}</Link></th>
+              <td className="num">{formatCount(l.speakers)}</td>
+              <td className="num">{formatCount(l.words)}</td>
+              <td>{TIER_LABEL[l.tier]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function ScatterChart({ languages }: { languages: Language[] }) {
+  const container = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const [asTable, setAsTable] = useState(false);
+  const plotted = languages.filter((l) => l.plottable && l.words && l.speakers);
+  const notPlotted = languages.filter((l) => !l.plottable);
+
+  useEffect(() => {
+    const node = container.current;
+    if (!node || asTable || plotted.length === 0) return;
+    let cancelled = false;
+    import("plotly.js-cartesian-dist-min").then(({ default: Plotly }) => {
+      if (cancelled) return;
+      const traces = TIERS.filter((t) => t !== "unknown").map((tier) => {
+        const rows = plotted.filter((l) => l.tier === tier);
+        return {
+          type: "scatter" as const,
+          mode: "markers" as const,
+          name: TIER_LABEL[tier],
+          x: rows.map((l) => l.speakers),
+          y: rows.map((l) => l.words),
+          customdata: rows.map((l) => l.key),
+          text: rows.map((l) => `<b>${l.name}</b><br>${l.family}<br>${TIER_LABEL[l.tier]} · ${formatCount(l.words)} words<br>${formatCount(l.speakers)} speakers (global estimate)`),
+          hovertemplate: "%{text}<extra></extra>",
+          marker: { color: TIER_COLOUR[tier], size: 8, line: { color: "#ffffff", width: 1 } },
+        };
+      });
+      const shapes = BANDS.map(([tier, y0, y1]) => ({
+        type: "rect" as const, xref: "paper" as const, x0: 0, x1: 1, yref: "y" as const, y0, y1,
+        fillcolor: TIER_COLOUR[tier], opacity: 0.08, line: { width: 0 }, layer: "below" as const,
+      }));
+      Plotly.react(node, traces, {
+        margin: { l: 64, r: 16, t: 8, b: 48 },
+        height: 420,
+        paper_bgcolor: "#ffffff",
+        plot_bgcolor: "#ffffff",
+        font: { family: "system-ui, sans-serif", size: 12, color: "#1f2d38" },
+        xaxis: { type: "log", title: { text: "Speakers (global estimate, log scale)" }, gridcolor: "#e6ecef" },
+        yaxis: { type: "log", title: { text: "Words of web text (log scale)" }, gridcolor: "#e6ecef", range: [Math.log10(2e3), Math.log10(2e13)] },
+        legend: { orientation: "h", y: -0.18 },
+        shapes,
+        hoverlabel: { bgcolor: "#19374c", font: { color: "#ffffff" } },
+      }, { displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d"] });
+      (node as unknown as { on: (e: string, cb: (ev: { points: { customdata: string }[] }) => void) => void })
+        .on("plotly_click", (event) => {
+          const key = event.points[0]?.customdata;
+          if (key) navigate(`/language/${key}`);
+        });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [plotted, asTable, navigate]);
+
+  return (
+    <section className="panel chart" aria-labelledby="chart-title">
+      <div className="panel__head">
+        <h2 id="chart-title">Text data and speakers</h2>
+        <button type="button" className="button button--quiet" onClick={() => setAsTable((v) => !v)}>
+          {asTable ? "View as chart" : "View as table"}
+        </button>
+      </div>
+      <p className="small muted" data-testid="chart-count">{plotted.length.toLocaleString("en")} plotted</p>
+      {plotted.length === 0 ? null : asTable ? (
+        <ChartTable languages={plotted} />
+      ) : (
+        <div ref={container} className="chart__canvas" role="img"
+          aria-label={`Scatterplot of ${plotted.length} languages: speakers against words of web text, coloured by text-data level`} />
+      )}
+      {notPlotted.length > 0 && <NotPlotted languages={notPlotted} />}
+    </section>
+  );
+}
