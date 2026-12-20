@@ -37,11 +37,11 @@ databricks -p <profile> bundle deploy -t dev
 # Data tasks only (no Posit step), e.g. before the secret exists:
 databricks -p <profile> bundle run -t dev release --only build,export,validate,site,publish_uc
 
-# Full run with a dry-run publish, then a real one:
+# Full run with a dry-run publish, then a real one (job parameters, set per run):
 databricks -p <profile> bundle run -t dev release \
-  --var connect_server=https://<connect-host> --var connect_content_guid=<guid>
+  --params connect_server=https://<connect-host>,connect_content_guid=<guid>
 databricks -p <profile> bundle run -t dev release \
-  --var connect_server=https://<connect-host> --var connect_content_guid=<guid> --var posit_mode=--no-dry-run
+  --params connect_server=https://<connect-host>,connect_content_guid=<guid>,posit_mode=--no-dry-run
 ```
 
 ## Staging data before the egress allowlist exists
@@ -63,7 +63,7 @@ Alternatively, on compute that has Node, run `yarn install --frozen-lockfile && 
 
 ## Requirements and caveats
 
-- **Python dependencies:** the wheel's dependencies (pandas, pyarrow, numpy, requests, urielplus) are installed from PyPI when the cluster starts. That needs PyPI access or a workspace PyPI mirror.
+- **Python dependencies:** the wheel's dependencies (pandas, pyarrow, numpy, requests, urielplus), plus `rsconnect-python` on the publish task, are installed from PyPI when the cluster starts. That needs PyPI access or a workspace PyPI mirror.
 - **Compute:** job compute uses the `Job Compute` policy (Standard_E4ds_v5, Photon, 1–4 workers). The pipeline itself is single-node pandas; Spark is used only by `publish_uc`.
 - **Tested 2026-12-20 on MEGA (`dev` target):** `build`, `export`, `validate`, `site` and `publish_uc` succeeded on `Job Compute` clusters; the 16 Delta tables landed in `prd_mega.slangu252`.
 - **Not yet exercised:** the real Posit Connect deploy, which needs a Connect server, a content GUID and the stored key.
