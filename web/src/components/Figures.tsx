@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Summary } from "../data/aggregate";
-import { formatShare } from "../data/format";
+import { POPULATION_STATUS_TEXT, formatShare } from "../data/format";
 import type { Population } from "../data/types";
 
 function Figure({ label, value, children }: { label: string; value: string; children: ReactNode }) {
@@ -29,6 +29,8 @@ export function Figures({ summary, population }: { summary: Summary; population?
         {usable
           ? `Share of people whose census language is low-resource (census ${population.census_year}, ${formatShare(population.coverage)} matched).`
           : "Census-based; shown on country pages where the census allows it."}
+        {usable && population.status === "partial" && ` ${POPULATION_STATUS_TEXT.partial}`}
+        {usable && population.footnotes && ` Census notes: ${population.footnotes}`}
       </Figure>
     </section>
   );
