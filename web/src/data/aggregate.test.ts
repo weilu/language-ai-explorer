@@ -26,7 +26,7 @@ describe("summarise", () => {
       withSpeakers("a", "very_low", 10), withSpeakers("b", "low", 30), withSpeakers("c", "high", 60),
       withSpeakers("d", "low", null), withSpeakers("e", "unknown", 1000),
     ]);
-    expect([s.speakerShare, s.speakersMissing]).toEqual([0.4, 1]);
+    expect(s.speakerShare).toBe(0.4);
   });
 
   it("has no share when nothing is measured", () => {

@@ -18,7 +18,8 @@ test("headline figures state their denominators", async ({ page, request }) => {
   const speakerShare = speakers(["very_low", "low"]) / speakers(["very_low", "low", "medium", "high"]);
   const speakerFigure = figure(page, "Speakers of low-resource languages");
   await expect(speakerFigure).toContainText(`${Math.round(speakerShare * 100)}%`);
-  await expect(speakerFigure).toContainText("not a share of people");
+  await page.goto("#/methodology");
+  await expect(page.getByRole("region", { name: "Resource levels" })).toContainText("not a share of people");
 });
 
 test("a region filter updates figures, chart and table together and survives reload", async ({ page, request }) => {
@@ -134,9 +135,9 @@ test("re-rendering the chart keeps a single click handler", async ({ page }) => 
   await page.getByLabel("Resource level", { exact: true }).selectOption("low");
   await page.getByRole("button", { name: "Clear filters" }).first().click();
   const canvas = page.locator('.chart__canvas[data-ready="true"]');
-  const listeners = await canvas.evaluate((el) =>
-    (el as unknown as { _ev?: { listeners: (e: string) => unknown[] } })._ev?.listeners("plotly_click").length);
-  expect(listeners).toBe(1);
+  // Polled: right after Clear filters the canvas may be mid-redraw, with no handlers attached yet.
+  await expect.poll(() => canvas.evaluate((el) =>
+    (el as unknown as { _ev?: { listeners: (e: string) => unknown[] } })._ev?.listeners("plotly_click").length)).toBe(1);
 });
 
 test("population figures carry their census context", async ({ page }) => {

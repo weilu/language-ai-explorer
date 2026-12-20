@@ -34,9 +34,7 @@ export function Figures({ summary, population }: { summary: Summary; population?
         </Figure>
       ) : (
         <Figure label="Speakers of low-resource languages" value={formatShare(summary.speakerShare)}>
-          Share of BYOL global speaker estimates that belong to very low or low languages, among measured languages
-          {summary.speakersMissing > 0 && ` (${summary.speakersMissing.toLocaleString("en")} without an estimate are left out)`}.
-          People who speak several languages count once for each, so this is not a share of people.
+          Share of BYOL global speaker estimates that belong to very low or low languages, among measured languages.
         </Figure>
       )}
     </section>
