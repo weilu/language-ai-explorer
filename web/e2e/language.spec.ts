@@ -35,3 +35,8 @@ test("a failed detail request offers a retry that recovers", async ({ page }) =>
   await retry.click();
   await expect(page.getByRole("region", { name: "Related languages" })).toBeVisible();
 });
+
+test("English's word count is attributed to BYOL", async ({ page }) => {
+  await page.goto("#/language/stan1293");
+  await expect(page.getByText(/words of web text \(BYOL, from FineWeb\)/)).toBeVisible();
+});

@@ -39,3 +39,8 @@ test("unknown country codes show a not-found page", async ({ page }) => {
   await page.goto("#/country/ZZZ");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Country not found");
 });
+
+test("census percentages say who they leave out", async ({ page }) => {
+  await page.goto("#/country/KHM");
+  await expect(page.getByText("of people with a stated language in the 2019 census")).toBeVisible();
+});

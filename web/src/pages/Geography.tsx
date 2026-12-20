@@ -24,8 +24,9 @@ function CensusPanel({ population }: { population: Population | null }) {
           {usable && (
             <p className="census__share">
               <span className="figure__value num" data-testid="census-share">{formatShare(population.share_low_or_very_low)}</span>{" "}
-              of people in the {population.census_year} census, {formatShare(population.coverage)} of people matched to a
-              classified language.
+              of people with a stated language in the {population.census_year} census;{" "}
+              {formatShare(population.coverage)} of people matched to a classified language. People recorded as “not
+              stated” or with no language are left out of both percentages.
             </p>
           )}
           <p className={usable ? "small muted" : undefined}>

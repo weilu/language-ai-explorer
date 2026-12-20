@@ -88,7 +88,8 @@ export function Methodology({ bundle }: { bundle: Bundle }) {
       <section className="panel" aria-labelledby="m-qa">
         <h2 id="m-qa">Data-quality report</h2>
         <p className="small muted">
-          {qaTotal.toLocaleString("en")} records couldn’t be matched or were excluded during processing. They are reported
+          {qaTotal.toLocaleString("en")} data-quality issues were reported during processing: identifiers that couldn’t be
+          matched, records excluded from scope, and conflicts resolved by a documented rule. Unmatched items are reported
           here instead of being guessed.
         </p>
         <div className="table-scroll">
