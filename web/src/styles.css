@@ -44,12 +44,13 @@ a:hover { color: var(--accent-ink); }
 .site-header__inner, .page, .site-footer__inner {
   max-width: 1200px; margin: 0 auto; padding-inline: var(--space-5);
 }
-.site-header__inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-6); padding-block: var(--space-4); }
-.site-title { color: #fff; font-weight: 650; text-decoration: none; font-size: var(--step-1); }
+.site-header__inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); padding-block: var(--space-3); }
+/* :hover listed so the global a:hover accent never lands on the navy bar. */
+.site-title, .site-title:hover { color: #fff; font-weight: 650; text-decoration: none; font-size: var(--step-1); white-space: nowrap; }
 .site-nav { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.site-nav a { color: #d6e3ea; text-decoration: none; padding: var(--space-2) var(--space-3); border-radius: 4px; }
+.site-nav a { color: #d6e3ea; text-decoration: none; white-space: nowrap; padding: var(--space-2) var(--space-3); border-radius: 4px; }
 .site-nav a[aria-current="page"], .site-nav a:hover { color: #fff; background: #2b4d63; }
-.site-header__search { margin-left: auto; min-width: min(360px, 100%); }
+.site-header__search { margin-left: auto; flex: 0 1 24rem; min-width: 12rem; }
 
 .fixture-banner { background: var(--warn-bg); color: var(--warn-ink); border-bottom: 1px solid #ecd6a7; }
 .fixture-banner p { max-width: 1200px; margin: 0 auto; padding: var(--space-2) var(--space-5); font-size: var(--step--1); }
@@ -71,7 +72,7 @@ a:hover { color: var(--accent-ink); }
 @media (max-width: 640px) {
   .site-header__inner, .page, .site-footer__inner { padding-inline: var(--space-4); }
   h1 { font-size: var(--step-2); }
-  .site-header__search { margin-left: 0; width: 100%; }
+  .site-header__search { margin-left: 0; flex-basis: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -90,9 +91,11 @@ a:hover { color: var(--accent-ink); }
 .button:disabled { opacity: 0.45; cursor: default; }
 
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3) var(--space-4); }
-.filters__field { display: grid; gap: var(--space-1); }
+.filters__field { display: grid; gap: var(--space-1); flex: 1 1 11rem; }
 .filters label { font-size: var(--step--1); color: var(--muted); font-weight: 600; }
-.filters select { font: inherit; font-weight: 400; color: var(--ink); min-width: 12rem; padding: var(--space-2) var(--space-3); border: 1px solid #9fb4c1; border-radius: 4px; background: var(--surface); }
+/* Selects and text inputs render at different native heights; pin one. */
+.filters select, .filters input, .filters .button { box-sizing: border-box; height: 2.625rem; }
+.filters select, .filters input { width: 100%; font: inherit; font-weight: 400; color: var(--ink); padding: var(--space-2) var(--space-3); border: 1px solid #9fb4c1; border-radius: 4px; background: var(--surface); }
 
 /* Headline figures read as one strip of evidence, not three cards. */
 .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 2px solid var(--navy); border-bottom: 1px solid var(--rule); }
@@ -120,8 +123,7 @@ a:hover { color: var(--accent-ink); }
 .tab { font: inherit; background: none; border: 1px solid var(--rule); padding: var(--space-1) var(--space-3); border-radius: 4px; cursor: pointer; color: var(--ink); }
 .tab[aria-selected="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
 
-.data-table__tools { display: flex; gap: var(--space-3); justify-content: space-between; margin-bottom: var(--space-3); flex-wrap: wrap; }
-.data-table__tools .search__input { max-width: 20rem; }
+.data-table__tools { display: flex; gap: var(--space-3); justify-content: flex-end; margin-bottom: var(--space-3); flex-wrap: wrap; }
 .table-scroll { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; font-size: var(--step--1); }
 .data-table th, .data-table td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid #e8eef1; vertical-align: top; }

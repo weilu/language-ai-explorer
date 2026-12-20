@@ -6,7 +6,7 @@ import { FixtureBanner } from "./FixtureBanner";
 
 const NAV = [
   { to: "/", label: "Overview", end: true },
-  { to: "/countries", label: "Countries and regions", end: false },
+  { to: "/countries", label: "Regions and countries", end: false },
   { to: "/languages", label: "Languages", end: false },
   { to: "/methodology", label: "Methodology", end: false },
 ];
@@ -31,7 +31,7 @@ export function Layout({ manifest, search, children }: { manifest: Manifest; sea
       {manifest.mode === "fixture" && <FixtureBanner />}
       <header className="site-header">
         <div className="site-header__inner">
-          <NavLink to="/" className="site-title">Language AI Resource Explorer</NavLink>
+          <NavLink to="/" className="site-title">AI Language Gaps</NavLink>
           <nav className="site-nav" aria-label="Main">
             {NAV.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end}>{item.label}</NavLink>

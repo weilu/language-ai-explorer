@@ -150,7 +150,7 @@ export function LanguageProfile({ bundle }: { bundle: Bundle }) {
       <section className="figures" aria-label="Key facts">
         <div className="figure">
           <div className="figure__value"><TierBadge tier={language.tier} /></div>
-          <div className="figure__label">Text-data level</div>
+          <div className="figure__label">Resource level</div>
           <p className="figure__note">
             {language.words === null ? "No text-data measurement."
               // FineWeb2 excludes English; the pipeline takes its size from BYOL (FineWeb v1).

@@ -44,3 +44,8 @@ test("census percentages say who they leave out", async ({ page }) => {
   await page.goto("#/country/KHM");
   await expect(page.getByText("of people with a stated language in the 2019 census")).toBeVisible();
 });
+
+test("a single unplotted language is counted in the singular", async ({ page }) => {
+  await page.goto("#/country/KHM");
+  await expect(page.getByTestId("not-plotted")).toContainText("1 language not plotted");
+});

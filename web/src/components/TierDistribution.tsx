@@ -4,7 +4,7 @@ import { TIERS, TIER_LABEL } from "../data/format";
 export function TierDistribution({ summary }: { summary: Summary }) {
   return (
     <section className="panel" aria-labelledby="distribution-title">
-      <h2 id="distribution-title">Languages by text-data level</h2>
+      <h2 id="distribution-title">Languages by resource level</h2>
       <ul className="distribution">
         {TIERS.map((tier) => {
           const n = summary.tierCounts[tier];
