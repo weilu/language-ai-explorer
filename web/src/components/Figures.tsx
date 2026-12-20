@@ -26,13 +26,19 @@ export function Figures({ summary, population }: { summary: Summary; population?
         Very low or low text data, of {summary.known.toLocaleString("en")} measured languages;{" "}
         {summary.unknown.toLocaleString("en")} with no measurement.
       </Figure>
-      <Figure label="Population affected" value={usable ? formatShare(population.share_low_or_very_low) : "—"}>
-        {usable
-          ? `Share of people whose census language is low-resource (census ${population.census_year}, ${formatShare(population.coverage)} matched).`
-          : "Census-based; shown on country pages where the census allows it."}
-        {usable && population.status === "partial" && ` ${POPULATION_STATUS_TEXT.partial}`}
-        {usable && population.footnotes && ` Census notes: ${population.footnotes}`}
-      </Figure>
+      {usable ? (
+        <Figure label="Population affected" value={formatShare(population.share_low_or_very_low)}>
+          Share of people whose census language is low-resource (census {population.census_year}, {formatShare(population.coverage)} matched).
+          {population.status === "partial" && ` ${POPULATION_STATUS_TEXT.partial}`}
+          {population.footnotes && ` Census notes: ${population.footnotes}`}
+        </Figure>
+      ) : (
+        <Figure label="Speakers of low-resource languages" value={formatShare(summary.speakerShare)}>
+          Share of BYOL global speaker estimates that belong to very low or low languages, among measured languages
+          {summary.speakersMissing > 0 && ` (${summary.speakersMissing.toLocaleString("en")} without an estimate are left out)`}.
+          People who speak several languages count once for each, so this is not a share of people.
+        </Figure>
+      )}
     </section>
   );
 }

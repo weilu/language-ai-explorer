@@ -7,6 +7,8 @@ export interface Summary {
   lowOrVeryLow: number;
   unknown: number;
   lowShare: number | null;
+  speakerShare: number | null;
+  speakersMissing: number;
   tierCounts: Record<Tier, number>;
 }
 
@@ -18,5 +20,17 @@ export function summarise(languages: Language[]): Summary {
   const unknown = tierCounts.unknown;
   const known = languages.length - unknown;
   const lowOrVeryLow = tierCounts.very_low + tierCounts.low;
-  return { total: languages.length, known, lowOrVeryLow, unknown, lowShare: known ? lowOrVeryLow / known : null, tierCounts };
+  // BYOL estimates are global and count multilingual people once per language,
+  // so this weights languages by speakers; it is not a share of people.
+  let speakers = 0, lowSpeakers = 0, speakersMissing = 0;
+  for (const language of languages) {
+    if (language.tier === "unknown") continue;
+    if (language.speakers === null) { speakersMissing += 1; continue; }
+    speakers += language.speakers;
+    if (language.tier === "very_low" || language.tier === "low") lowSpeakers += language.speakers;
+  }
+  return {
+    total: languages.length, known, lowOrVeryLow, unknown, lowShare: known ? lowOrVeryLow / known : null,
+    speakerShare: speakers ? lowSpeakers / speakers : null, speakersMissing, tierCounts,
+  };
 }

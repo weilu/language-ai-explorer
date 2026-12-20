@@ -14,7 +14,11 @@ test("headline figures state their denominators", async ({ page, request }) => {
   const share = figure(page, "Low-resource share");
   await expect(share).toContainText(`of ${languages.length - unknown} measured languages`);
   await expect(share).toContainText(`${unknown} with no measurement`);
-  await expect(figure(page, "Population affected")).toContainText("country pages");
+  const speakers = (tiers: string[]) => languages.filter((l) => tiers.includes(l.tier)).reduce((t, l) => t + (l.speakers ?? 0), 0);
+  const speakerShare = speakers(["very_low", "low"]) / speakers(["very_low", "low", "medium", "high"]);
+  const speakerFigure = figure(page, "Speakers of low-resource languages");
+  await expect(speakerFigure).toContainText(`${Math.round(speakerShare * 100)}%`);
+  await expect(speakerFigure).toContainText("not a share of people");
 });
 
 test("a region filter updates figures, chart and table together and survives reload", async ({ page, request }) => {

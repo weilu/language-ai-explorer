@@ -20,8 +20,18 @@ describe("summarise", () => {
     expect(s.tierCounts).toEqual({ very_low: 1, low: 1, medium: 0, high: 1, unknown: 1 });
   });
 
+  it("weights the speaker share by speaker estimates of measured languages only", () => {
+    const withSpeakers = (key: string, tier: Tier, speakers: number | null) => ({ ...lang(key, tier), speakers });
+    const s = summarise([
+      withSpeakers("a", "very_low", 10), withSpeakers("b", "low", 30), withSpeakers("c", "high", 60),
+      withSpeakers("d", "low", null), withSpeakers("e", "unknown", 1000),
+    ]);
+    expect([s.speakerShare, s.speakersMissing]).toEqual([0.4, 1]);
+  });
+
   it("has no share when nothing is measured", () => {
     expect(summarise([lang("d", "unknown")]).lowShare).toBeNull();
+    expect(summarise([lang("a", "low")]).speakerShare).toBeNull();
     expect(summarise([]).lowShare).toBeNull();
   });
 });
