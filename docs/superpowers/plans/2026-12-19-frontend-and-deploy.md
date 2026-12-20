@@ -16,6 +16,7 @@
 - **App:** React 18, TypeScript (strict), Vite, react-router-dom (HashRouter), plotly.js-cartesian-dist-min, @tanstack/react-table v8.
 - **Tests:** Vitest; Playwright with @axe-core/playwright.
 - **Deployment:** databricks CLI bundles, rsconnect-python.
+- **Packages:** yarn 1 against registry.yarnpkg.com; the corporate firewall blocks the default npm registry.
 
 **Spec:** `docs/superpowers/specs/2026-12-19-language-ai-explorer-design.md` (sections 7 and 9 especially). Bundle contract: `pipeline/src/lae_pipeline/export.py` and `validate.py` on `main`.
 
@@ -53,7 +54,7 @@
 
 ```
 web/
-  package.json  package-lock.json  vite.config.ts  tsconfig.json  eslint.config.js  index.html
+  package.json  yarn.lock  vite.config.ts  tsconfig.json  eslint.config.js  index.html
   src/
     main.tsx  App.tsx  styles.css               # tokens, layout, components
     data/
@@ -80,7 +81,7 @@ deploy/databricks/databricks.yml  deploy/databricks/README.md
 
 **E2E data:** `web/e2e/fixture.ts` runs, once per test session:
 1. `uv run --project ../pipeline lae all --skip-fetch --mode fixture` with the pipeline fixture paths, writing into `web/e2e/.out`;
-2. `npm run build`;
+2. `yarn build`;
 3. `lae site --web-dist dist --out e2e/.out/site`;
 4. serves `e2e/.out/site` under `/content/test-guid/` with a tiny static server.
 
@@ -102,7 +103,7 @@ Each PR stays under ~1,000 changed lines (lockfile excluded). Copilot reviews ea
 
 ### Task 1: Web scaffold, data types and loading
 
-**Files:** `web/{package.json,vite.config.ts,tsconfig.json,eslint.config.js,index.html}`, `src/{main.tsx,App.tsx,styles.css}`, `src/data/{types.ts,load.ts,format.ts}`, `components/{Layout,FixtureBanner,EmptyState}.tsx`, `pages/NotFound.tsx`, `.github/workflows/web.yml` (Node 22, `npm ci`, lint, typecheck, vitest, then Playwright after Task 2)
+**Files:** `web/{package.json,vite.config.ts,tsconfig.json,eslint.config.js,index.html}`, `src/{main.tsx,App.tsx,styles.css}`, `src/data/{types.ts,load.ts,format.ts}`, `components/{Layout,FixtureBanner,EmptyState}.tsx`, `pages/NotFound.tsx`, `.github/workflows/web.yml` (Node 22, `yarn install --frozen-lockfile`, lint, typecheck, vitest, then Playwright after Task 2)
 
 **Interfaces:**
 - **Types:** `types.ts` mirrors the bundle exactly, with field names copied from `export.py`:
