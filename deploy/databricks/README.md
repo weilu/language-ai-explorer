@@ -37,11 +37,12 @@ databricks -p <profile> bundle deploy -t dev
 # Data tasks only (no Posit step), e.g. before the secret exists:
 databricks -p <profile> bundle run -t dev release --only build,export,validate,site,publish_uc
 
-# Full run with a dry-run publish, then a real one (job parameters, set per run):
-databricks -p <profile> bundle run -t dev release \
-  --params connect_server=https://<connect-host>,connect_content_guid=<guid>
-databricks -p <profile> bundle run -t dev release \
-  --params connect_server=https://<connect-host>,connect_content_guid=<guid>,posit_mode=--no-dry-run
+# The Connect host and content GUID are set when deploying (the API key is sent to
+# that host, so a run can't redirect it). Then dry-run, then publish for real:
+databricks -p <profile> bundle deploy -t dev \
+  --var connect_server=https://<connect-host> --var connect_content_guid=<guid>
+databricks -p <profile> bundle run -t dev release
+databricks -p <profile> bundle run -t dev release --params publish_mode=deploy
 ```
 
 ## Staging data before the egress allowlist exists

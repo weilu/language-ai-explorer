@@ -20,6 +20,14 @@ variables:
   snapshot_date:
     description: Snapshot of date-pinned sources (World Bank, ISO 639-3, OPUS) in the volume
     default: "2026-12-19"
+  # The Connect host and content item are fixed at deploy time: the API key is
+  # sent to this host, so it must not be overridable by whoever runs the job.
+  connect_server:
+    description: Posit Connect base URL (receives the API key)
+    default: ""
+  connect_content_guid:
+    description: GUID of the existing Posit Connect content item to replace
+    default: ""
   secret_scope:
     description: Databricks secret scope holding the Posit Connect API key
     default: connect
@@ -66,17 +74,13 @@ resources:
             <<: *cluster
             spark_env_vars:
               CONNECT_API_KEY: "{{secrets/${var.secret_scope}/${var.secret_key}}}"
-      # Job parameters can be overridden per run (`bundle run --params`), unlike
-      # bundle variables, which are fixed when the bundle is deployed.
+      # Only the publish mode varies per run (`bundle run --params`); lae
+      # accepts nothing but "dry-run" or "deploy" for it.
       parameters:
         - name: volume_root
           default: /Volumes/${var.catalog}/${var.schema}/${var.volume}/language_ai_explorer
-        - name: connect_server
-          default: ""
-        - name: connect_content_guid
-          default: ""
-        - name: posit_mode
-          default: "--dry-run"
+        - name: publish_mode
+          default: "dry-run"
       tasks:
         - task_key: build
           job_cluster_key: main
@@ -152,7 +156,7 @@ resources:
             entry_point: lae
             parameters:
               - "publish-posit"
-              - "{{job.parameters.posit_mode}}"
-              - "--server={{job.parameters.connect_server}}"
-              - "--content-guid={{job.parameters.connect_content_guid}}"
+              - "--publish-mode={{job.parameters.publish_mode}}"
+              - "--server=${var.connect_server}"
+              - "--content-guid=${var.connect_content_guid}"
               - "--dist-dir={{job.parameters.volume_root}}/dist"

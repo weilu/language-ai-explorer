@@ -60,10 +60,9 @@ def _parser() -> argparse.ArgumentParser:
     posit.add_argument("--site", type=Path, help="site directory (default: <dist-dir>/site)")
     posit.add_argument("--server", default=os.environ.get("CONNECT_SERVER"))
     posit.add_argument("--content-guid", default=os.environ.get("CONNECT_CONTENT_GUID"))
-    mode = posit.add_mutually_exclusive_group()
-    # --dry-run is the default; it exists so a job parameter can name either mode explicitly.
-    mode.add_argument("--dry-run", action="store_true", help="print the deploy command only (default)")
-    mode.add_argument("--no-dry-run", action="store_true", help="actually deploy")
+    # A fixed choice (not free-form flags) so a run-time job parameter can only
+    # switch between these two modes and can't inject other options.
+    posit.add_argument("--publish-mode", choices=("dry-run", "deploy"), default="dry-run")
     everything = sub.add_parser("all", parents=[common], help="fetch, build, export and validate")
     everything.add_argument("--skip-fetch", action="store_true")
     return parser
@@ -129,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         try:
             result = publish(args.site or cfg.dist_dir / "site", server=args.server, content_guid=args.content_guid,
-                             api_key=os.environ.get("CONNECT_API_KEY"), dry_run=not args.no_dry_run)
+                             api_key=os.environ.get("CONNECT_API_KEY"), dry_run=args.publish_mode != "deploy")
         except (PublishRefused, PublishVerificationError) as exc:
             print(f"ERROR: {exc}")
             return 1
