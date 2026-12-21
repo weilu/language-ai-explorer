@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { pick } from "./helpers";
+
 test("language profile shows level, speakers caveat, evidence gaps and candidates", async ({ page }) => {
   await page.goto("#/language/viet1252");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vietnamese");
@@ -8,7 +10,7 @@ test("language profile shows level, speakers caveat, evidence gaps and candidate
   const related = page.getByRole("region", { name: "Related languages" });
   await expect(related).toContainText("candidates for investigation, not validated transfer recommendations");
   await expect(related.getByRole("list").getByRole("link", { name: "Muong" })).toBeVisible();
-  await related.getByLabel("Similarity measure").selectOption("syntactic");
+  await pick(related, "Similarity measure", "Syntactic features");
   await expect(related.getByRole("table", { name: "Most similar languages" })).toContainText("shared");
 });
 

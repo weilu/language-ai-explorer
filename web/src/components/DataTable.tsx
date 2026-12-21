@@ -2,6 +2,7 @@ import {
   flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type ColumnDef, type SortingState,
 } from "@tanstack/react-table";
+import { Button, Group, Pagination, Stack, Table, Text, UnstyledButton } from "@mantine/core";
 import { useState } from "react";
 
 import { downloadCsv, toCsv, type CsvColumn } from "../data/csv";
@@ -35,52 +36,50 @@ export function DataTable<T>({ label, rows, columns, csvColumns, exportName, ini
   const visible = table.getPrePaginationRowModel().rows.map((r) => r.original);
 
   return (
-    <div className="data-table-wrap">
-      <div className="data-table__tools">
-        <button type="button" className="button" disabled={visible.length === 0}
-          onClick={() => downloadCsv(`${exportName}.csv`, toCsv(visible, csvColumns))}>Download CSV</button>
-      </div>
+    <Stack gap="sm">
+      <Group justify="flex-end">
+        <Button variant="default" size="xs" disabled={visible.length === 0}
+          onClick={() => downloadCsv(`${exportName}.csv`, toCsv(visible, csvColumns))}>Download CSV</Button>
+      </Group>
       {visible.length === 0 ? (
-        <p className="empty-state muted">{empty}</p>
+        <Text c="dimmed" py="lg">{empty}</Text>
       ) : (
-        <div className="table-scroll">
-          <table className="data-table" aria-label={label}>
-            <thead>
+        <Table.ScrollContainer minWidth={560}>
+          <Table aria-label={label} highlightOnHover verticalSpacing="xs" fz="sm">
+            <Table.Thead>
               {table.getHeaderGroups().map((group) => (
-                <tr key={group.id}>
+                <Table.Tr key={group.id}>
                   {group.headers.map((header) => {
                     const sorted = header.column.getIsSorted();
                     return (
-                      <th key={header.id} scope="col" aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"}>
-                        <button type="button" className="sort" onClick={header.column.getToggleSortingHandler()}>
+                      <Table.Th key={header.id} scope="col" aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"}>
+                        <UnstyledButton fw={600} fz="sm" onClick={header.column.getToggleSortingHandler()}>
                           {flexRender(header.column.columnDef.header, header.getContext())}
                           <span aria-hidden="true">{sorted === "asc" ? " ▲" : sorted === "desc" ? " ▼" : ""}</span>
-                        </button>
-                      </th>
+                        </UnstyledButton>
+                      </Table.Th>
                     );
                   })}
-                </tr>
+                </Table.Tr>
               ))}
-            </thead>
-            <tbody>
+            </Table.Thead>
+            <Table.Tbody>
               {table.getRowModel().rows.map((row) => (
-                <tr key={row.id}>
+                <Table.Tr key={row.id}>
                   {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+                    <Table.Td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</Table.Td>
                   ))}
-                </tr>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       )}
       {table.getPageCount() > 1 && (
-        <nav className="pager" aria-label={`${label} pages`}>
-          <button type="button" className="button" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>Previous</button>
-          <span className="small num">Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}</span>
-          <button type="button" className="button" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>Next</button>
-        </nav>
+        <Pagination aria-label={`${label} pages`} total={table.getPageCount()} value={table.getState().pagination.pageIndex + 1}
+          onChange={(page) => table.setPageIndex(page - 1)} size="sm"
+          getControlProps={(control) => ({ "aria-label": `${control[0]!.toUpperCase()}${control.slice(1)} page` })} />
       )}
-    </div>
+    </Stack>
   );
 }

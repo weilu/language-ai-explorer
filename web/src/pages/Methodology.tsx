@@ -1,3 +1,4 @@
+import { Table } from "@mantine/core";
 import { Link } from "react-router";
 
 import { QA_ISSUE_TEXT, formatCount } from "../data/format";
@@ -69,21 +70,19 @@ export function Methodology({ bundle }: { bundle: Bundle }) {
 
       <section className="panel" aria-labelledby="m-sources">
         <h2 id="m-sources">Sources</h2>
-        <div className="table-scroll">
-          <table className="data-table" aria-label="Sources">
-            <thead><tr><th scope="col">Source</th><th scope="col">Licence</th><th scope="col">Version</th><th scope="col">Citation</th></tr></thead>
-            <tbody>
+        <Table.ScrollContainer minWidth={480}><Table aria-label="Sources" fz="sm" verticalSpacing="xs">
+            <Table.Thead><Table.Tr><Table.Th scope="col">Source</Table.Th><Table.Th scope="col">Licence</Table.Th><Table.Th scope="col">Version</Table.Th><Table.Th scope="col">Citation</Table.Th></Table.Tr></Table.Thead>
+            <Table.Tbody>
               {sources.map((s) => (
-                <tr key={s.source_id}>
-                  <th scope="row"><a href={s.url}>{s.name}</a></th>
-                  <td>{s.license}</td>
-                  <td className="small">{s.release_version}{s.retrieved_at ? `, retrieved ${s.retrieved_at.slice(0, 10)}` : ""}</td>
-                  <td className="small">{s.citation}</td>
-                </tr>
+                <Table.Tr key={s.source_id}>
+                  <Table.Th scope="row"><a href={s.url}>{s.name}</a></Table.Th>
+                  <Table.Td>{s.license}</Table.Td>
+                  <Table.Td className="small">{s.release_version}{s.retrieved_at ? `, retrieved ${s.retrieved_at.slice(0, 10)}` : ""}</Table.Td>
+                  <Table.Td className="small">{s.citation}</Table.Td>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </Table.Tbody>
+          </Table></Table.ScrollContainer>
         <p className="small"><a href="./NOTICE.md">Full attribution notice</a>. Data derived from CC BY-SA 4.0 sources is shared under the same licence.</p>
         {withheld.length > 0 && <p className="small muted">Withheld for licensing reasons: {withheld.join(", ")}.</p>}
       </section>
@@ -95,16 +94,14 @@ export function Methodology({ bundle }: { bundle: Bundle }) {
           matched, records excluded from scope, and conflicts resolved by a documented rule. Unmatched items are reported
           here instead of being guessed.
         </p>
-        <div className="table-scroll">
-          <table className="data-table" aria-label="Data-quality issues">
-            <thead><tr><th scope="col">Source</th><th scope="col">Issue</th><th scope="col">Count</th></tr></thead>
-            <tbody>
+        <Table.ScrollContainer minWidth={480}><Table aria-label="Data-quality issues" fz="sm" verticalSpacing="xs">
+            <Table.Thead><Table.Tr><Table.Th scope="col">Source</Table.Th><Table.Th scope="col">Issue</Table.Th><Table.Th scope="col">Count</Table.Th></Table.Tr></Table.Thead>
+            <Table.Tbody>
               {[...qa].sort((a, b) => b.count - a.count).map((q) => (
-                <tr key={`${q.source_id}-${q.issue_type}`}><td>{q.source_id}</td><td>{QA_ISSUE_TEXT[q.issue_type] ?? q.issue_type.replace(/_/g, " ")}</td><td className="num">{q.count.toLocaleString("en")}</td></tr>
+                <Table.Tr key={`${q.source_id}-${q.issue_type}`}><Table.Td>{q.source_id}</Table.Td><Table.Td>{QA_ISSUE_TEXT[q.issue_type] ?? q.issue_type.replace(/_/g, " ")}</Table.Td><Table.Td className="num">{q.count.toLocaleString("en")}</Table.Td></Table.Tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </Table.Tbody>
+          </Table></Table.ScrollContainer>
       </section>
       <p className="small"><Link to="/">Back to the overview</Link></p>
     </>
