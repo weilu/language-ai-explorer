@@ -50,13 +50,13 @@ export function pickTransferExample(
     const other = languages.get(r.key);
     return other?.tier === "high" && l.countries.every((c) => other.countries.includes(c));
   };
-  for (const language of pool) {
+  const usable = pool.filter((l) => !(relatives[l.key] ?? []).some((r) => coTerritorial(l, r)));
+  for (const language of usable) {
     const rels = relatives[language.key] ?? [];
-    if (rels.some((r) => coTerritorial(language, r))) continue;
     const better = rels.filter((r) => rank(r.key) > RANK[language.tier])
       .sort((a, b) => rank(b.key) - rank(a.key))[0];
     if (better) return { language, relative: { ...better, tier: languages.get(better.key)!.tier } };
   }
-  const withRelatives = pool.find((l) => (relatives[l.key] ?? []).length > 0);
+  const withRelatives = usable.find((l) => (relatives[l.key] ?? []).length > 0);
   return withRelatives ? { language: withRelatives, relative: null } : null;
 }

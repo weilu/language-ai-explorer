@@ -37,6 +37,6 @@ test("the overview heading is announced but takes no space", async ({ page }) =>
 test("the region and country selection stays in view while scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 800 });
   await page.goto("#/");
-  await page.getByRole("heading", { name: "Explore the data" }).scrollIntoViewIfNeeded();
+  await page.getByRole("heading", { name: "By region" }).scrollIntoViewIfNeeded();
   await expect(page.getByRole("form", { name: "Filters" })).toBeInViewport();
 });

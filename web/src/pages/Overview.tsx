@@ -14,7 +14,7 @@ import { useTransferExample } from "../components/useTransferExample";
 import { useUrlFilters } from "../components/useUrlFilters";
 import { isMeasured } from "../data/aggregate";
 import type { CsvColumn } from "../data/csv";
-import { applyFilters } from "../data/filters";
+import { applyFilters, type Filters } from "../data/filters";
 import { formatShare } from "../data/format";
 import { hasCensusShare } from "../data/population";
 import type { Bundle, Language } from "../data/types";
@@ -46,11 +46,12 @@ function counts(langs: Language[]) {
   };
 }
 
-function geoRows(bundle: Bundle, inView: Language[]) {
+function geoRows(bundle: Bundle, inView: Language[], region?: string) {
   const byCountry = new Map<string, Language[]>();
   for (const l of inView) for (const c of l.countries) byCountry.set(c, [...(byCountry.get(c) ?? []), l]);
   const countries: GeoRow[] = bundle.countries
-    .filter((c) => byCountry.has(c.key))
+    // Languages in a region are also spoken outside it; list only the region's countries.
+    .filter((c) => byCountry.has(c.key) && (!region || c.region_code === region))
     .map((c) => {
       const pop = c.population;
       const usable = hasCensusShare(pop);
@@ -123,8 +124,15 @@ export function Overview({ bundle }: { bundle: Bundle }) {
   const [view, setView] = useState<View>("geo");
 
   const inView = useMemo(() => applyFilters(bundle, filters), [bundle, filters]);
-  const { countries, regions } = useMemo(() => geoRows(bundle, inView), [bundle, inView]);
+  const { countries, regions } = useMemo(() => geoRows(bundle, inView, filters.region), [bundle, inView, filters.region]);
   const singleCountry = filters.country ? bundle.countries.find((c) => c.key === filters.country) : undefined;
+  const selectedRegion = filters.region ? bundle.regions.find((r) => r.key === filters.region) : undefined;
+  // A pick in the table changes the story above it, so return to the top to show it.
+  const select = (next: Filters) => {
+    setFilters(next);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  };
   const census = singleCountry?.population;
   const transfer = useTransferExample(bundle, inView);
   // BYOL's Malawi example only fits views that include Malawi; a country with a
@@ -179,7 +187,7 @@ export function Overview({ bundle }: { bundle: Bundle }) {
         ) : (
           <Tabs value={view} onChange={(v) => v && setView(v as View)} keepMounted={false}>
             <Group justify="space-between" align="center" mb="sm">
-              <h2 id="tables-title">Explore the data</h2>
+              <h2 id="tables-title">{selectedRegion ? `Countries in ${selectedRegion.name}` : "By region"}</h2>
               <Tabs.List aria-label="Table">
                 <Tabs.Tab value="geo">{filters.region ? "Countries" : "Regions"}</Tabs.Tab>
                 <Tabs.Tab value="languages">Languages</Tabs.Tab>
@@ -187,10 +195,10 @@ export function Overview({ bundle }: { bundle: Bundle }) {
             </Group>
             <Tabs.Panel value="geo">
               {filters.region ? (
-                <DataTable label="Countries" rows={countries} columns={countryColumns((country) => setFilters({ ...filters, country }))}
+                <DataTable label="Countries" rows={countries} columns={countryColumns((country) => select({ ...filters, country }))}
                   csvColumns={geoCsv} exportName="countries" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />
               ) : (
-                <DataTable label="Regions" rows={regions} columns={regionColumns((region) => setFilters({ region }))}
+                <DataTable label="Regions" rows={regions} columns={regionColumns((region) => select({ region }))}
                   csvColumns={geoCsv} exportName="regions" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />
               )}
             </Tabs.Panel>

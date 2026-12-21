@@ -182,16 +182,27 @@ test("population figures carry their census context", async ({ page }) => {
   await expect(cambodia).toContainText("census 2019");
 });
 
-test("the table follows the selection: regions, then countries, then languages", async ({ page }) => {
+test("the table follows the selection: regions, then countries, then languages", async ({ page, request }) => {
+  const { countries } = await fixtureData(request);
   await page.goto("#/");
+  await expect(page.getByRole("heading", { name: "By region" })).toBeVisible();
   const tabs = page.getByRole("tablist", { name: "Table" }).getByRole("tab");
   await expect(tabs).toHaveText(["Regions", "Languages"]);
   await page.getByRole("table", { name: "Regions" }).getByRole("button", { name: "East Asia & Pacific" }).click();
   await expect(page).toHaveURL(/region=EAS/);
+  // The story above changes with the selection, so the page returns to the top.
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByRole("heading", { name: "Countries in East Asia & Pacific" })).toBeVisible();
   await expect(tabs).toHaveText(["Countries", "Languages"]);
+  // Only the region's own countries, though its languages are spoken elsewhere too.
+  const eas = new Set(countries.filter((c) => c.region_code === "EAS").map((c) => c.name));
+  const names = await page.getByRole("table", { name: "Countries" }).locator("tbody").getByRole("button").allTextContents();
+  expect(names.length).toBeGreaterThan(0);
+  expect(names.filter((n) => !eas.has(n))).toEqual([]);
   await page.getByRole("table", { name: "Countries" }).getByRole("button", { name: "Cambodia" }).click();
   await expect(page).toHaveURL(/country=KHM/);
   await expect(page.getByRole("tablist", { name: "Table" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Languages in Cambodia" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Languages", exact: true })).toContainText("Central Khmer");
 });
 

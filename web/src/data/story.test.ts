@@ -46,6 +46,13 @@ describe("pickTransferExample", () => {
     expect([example?.language.name, example?.relative?.name]).toEqual(["Haitian", "French"]);
   });
 
+  it("never falls back to a candidate excluded for its co-territorial high-resource relative", () => {
+    const picard = { ...as(lang("Picard", "very_low", 7e5, 1e5), "pcd"), countries: ["FRA"] };
+    const french = { ...as(lang("French", "high", 3e8, 1e12), "fra"), countries: ["FRA", "BEL"] };
+    const map = new Map([...languages, [picard.key, picard], [french.key, french]]);
+    expect(pickTransferExample([picard], { Picard: [relative("French")] }, map)).toBeNull();
+  });
+
   it("falls back to the first eligible candidate with any relatives, without naming one", () => {
     const example = pickTransferExample([wu, odia], { Wu: [relative("Jin")], Odia: [relative("Jin")] }, languages);
     expect([example?.language.name, example?.relative]).toEqual(["Odia", null]);
