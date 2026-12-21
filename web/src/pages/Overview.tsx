@@ -164,7 +164,7 @@ export function Overview({ bundle }: { bundle: Bundle }) {
           <Paper component="section" aria-label="Languages by measurement and level" withBorder p="lg" radius="md">
             <Stack gap="lg"><Flow languages={inView} /><LevelKey /></Stack>
           </Paper>
-          <Paper withBorder p="lg" radius="md"><ScatterChart languages={inView} /></Paper>
+          <Paper withBorder p="lg" radius="md"><ScatterChart languages={inView} all={bundle.languages} /></Paper>
         </>
       )}
       {singleCountry && <CensusPanel population={singleCountry.population} />}

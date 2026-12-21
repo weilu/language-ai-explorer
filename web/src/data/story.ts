@@ -25,15 +25,16 @@ const DIGLOSSIA: Record<string, string> = {
   tts: "tha", // Northeastern (Isan) Thai: Standard Thai
 };
 
-// A language whose macrolanguage has a better-resourced member (Wu in Chinese,
-// Algerian in Arabic) or that is a known vernacular usually shares that written standard.
-function eligible(candidates: Language[], languages: Map<string, Language>): Language[] {
+// Whether a language's speakers usually share a better-resourced written standard:
+// its macrolanguage has a better-resourced member (Wu in Chinese, Algerian in
+// Arabic), or it is a known vernacular. Built once per bundle of languages.
+export function sharesWrittenStandard(languages: Map<string, Language>): (l: Language) => boolean {
   const best = new Map<string, number>();
   for (const l of languages.values()) {
     if (l.macrolanguage) best.set(l.macrolanguage, Math.max(best.get(l.macrolanguage) ?? -1, RANK[l.tier]));
   }
-  return candidates.filter((l) => !(l.iso && DIGLOSSIA[l.iso])
-    && !(l.macrolanguage && (best.get(l.macrolanguage) ?? -1) > RANK[l.tier]));
+  return (l) => Boolean(l.iso && DIGLOSSIA[l.iso])
+    || Boolean(l.macrolanguage && (best.get(l.macrolanguage) ?? -1) > RANK[l.tier]);
 }
 
 // Prefers a candidate with a better-resourced relative; otherwise any candidate whose page has relatives.
@@ -41,7 +42,8 @@ export function pickTransferExample(
   candidates: Language[], relatives: Record<string, Relative[]>, languages: Map<string, Language>,
 ): { language: Language; relative: (Relative & { tier: Tier }) | null } | null {
   const rank = (key: string) => RANK[languages.get(key)?.tier ?? "unknown"];
-  const pool = eligible(candidates, languages);
+  const shares = sharesWrittenStandard(languages);
+  const pool = candidates.filter((l) => !shares(l));
   // A close high-resource relative spoken wherever the candidate is spoken is, in
   // practice, a national language its speakers already use (Picard and French).
   const coTerritorial = (l: Language, r: Relative) => {

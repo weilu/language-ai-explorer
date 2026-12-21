@@ -1,4 +1,5 @@
 import { isMeasured } from "./aggregate";
+import { sharesWrittenStandard } from "./story";
 import type { Language, Tier } from "./types";
 
 const PADDING = 0.5;
@@ -20,9 +21,12 @@ const GAP_SPEAKERS = 0.35;
 
 // Keys to label on the chart, as BYOL's Figure 3 does: the most-spoken languages
 // of each level, plus the one with most web text per speaker (BYOL's Icelandic
-// case), skipping any that would overlap a label already placed.
-export function notableLanguages(languages: Language[]): string[] {
-  const measured = languages.filter(isMeasured);
+// case), skipping any that would overlap a label already placed. Languages whose
+// speakers share a better-resourced standard are skipped, as in the opening example;
+// `all` is the whole bundle, since that standard may lie outside the view.
+export function notableLanguages(languages: Language[], all: Map<string, Language>): string[] {
+  const shares = sharesWrittenStandard(all);
+  const measured = languages.filter((l) => isMeasured(l) && !shares(l));
   const dense = measured.filter((l) => l.speakers! >= MIN_DENSE_SPEAKERS)
     .sort((a, b) => b.words! / b.speakers! - a.words! / a.speakers!)[0];
   const priority = [

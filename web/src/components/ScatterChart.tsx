@@ -58,14 +58,15 @@ function ChartTable({ languages }: { languages: Language[] }) {
   );
 }
 
-export function ScatterChart({ languages }: { languages: Language[] }) {
+export function ScatterChart({ languages, all }: { languages: Language[]; all: Language[] }) {
   const container = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const [asTable, setAsTable] = useState(false);
   // Memoised so the plot (and its click handler) is rebuilt only when the data changes.
   const plotted = useMemo(() => languages.filter(isMeasured), [languages]);
   const notPlotted = useMemo(() => languages.filter((l) => !l.plottable), [languages]);
-  const notable = useMemo(() => new Set(notableLanguages(plotted)), [plotted]);
+  const byKey = useMemo(() => new Map(all.map((l) => [l.key, l])), [all]);
+  const notable = useMemo(() => new Set(notableLanguages(plotted, byKey)), [plotted, byKey]);
 
   useEffect(() => {
     const node = container.current;
