@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { logRange } from "./chart";
+import { logRange, notableLanguages } from "./chart";
+import type { Language, Tier } from "./types";
 
 describe("logRange", () => {
   it("covers every value with half a decade of padding", () => {
@@ -9,5 +10,36 @@ describe("logRange", () => {
 
   it("falls back to a sensible window with no data", () => {
     expect(logRange([])).toEqual([3, 13]);
+  });
+});
+
+function lang(key: string, tier: Tier, speakers: number, words: number): Language {
+  return {
+    key, name: key, iso: null, macrolanguage: null, family: "F", tier, words, speakers, opus_pairs: null, plottable: true,
+    unplotted_reason: null, countries: [], joshi_class: null, nllb2022_level: null, omt_level: null, equate_ai_resources: null,
+  };
+}
+
+describe("notableLanguages", () => {
+  it("labels the most-spoken languages of each level and the one with most text per speaker", () => {
+    const languages = [
+      lang("a1", "very_low", 9e7, 1e6), lang("a2", "very_low", 8e7, 1e6), lang("a3", "very_low", 7e7, 1e6), lang("a4", "very_low", 6e7, 1e6),
+      lang("b1", "low", 5e7, 1e8), lang("icelandic", "medium", 3e5, 1e10), lang("c1", "medium", 1e8, 1e10),
+      lang("unmeasured", "unknown", 1e9, 0),
+    ];
+    expect(notableLanguages(languages).sort()).toEqual(["a1", "b1", "c1", "icelandic"]);
+  });
+
+  it("ignores tiny languages for text per speaker, where a few speakers make the ratio noise", () => {
+    const languages = [
+      lang("narom", "low", 4e3, 1e8), lang("l1", "low", 1e8, 1e9), lang("l2", "low", 1e7, 1e7), lang("l3", "low", 1e6, 1e5),
+      lang("icelandic", "medium", 3e5, 1e10), lang("big", "high", 1e9, 1e13),
+    ];
+    expect(notableLanguages(languages)).not.toContain("narom");
+  });
+
+  it("skips a label that would sit on top of one already placed", () => {
+    const languages = [lang("first", "low", 1.2e8, 3e8), lang("second", "low", 1e8, 9e8), lang("apart", "low", 1e6, 1e7)];
+    expect(notableLanguages(languages).sort()).toEqual(["apart", "first"]);
   });
 });

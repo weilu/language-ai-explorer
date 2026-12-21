@@ -3,7 +3,8 @@ import { Link, useParams } from "react-router";
 
 import { DataTable } from "../components/DataTable";
 import { Flow } from "../components/Flow";
-import { LevelKey, SpeakersRow } from "../components/Story";
+import { ScatterChart } from "../components/ScatterChart";
+import { LevelKey } from "../components/Story";
 import { EMPTY_FILTERS, languageCsv, languageColumns } from "../components/columns";
 import { POPULATION_STATUS_TEXT, formatShare } from "../data/format";
 import { hasCensusShare } from "../data/population";
@@ -57,14 +58,10 @@ function GeographyPage({ title, subtitle, languages, population }: {
         <p>{subtitle}</p>
       </section>
       <Paper component="section" aria-label="Languages by measurement and level" withBorder p="lg" radius="md">
-        <Stack gap="lg"><LevelKey /><Flow languages={languages} /></Stack>
+        <Stack gap="lg"><Flow languages={languages} /><LevelKey /></Stack>
       </Paper>
       {population !== undefined && <CensusPanel population={population} />}
-      {languages.length > 0 && (
-        <>
-          <SpeakersRow languages={languages} />
-        </>
-      )}
+      {languages.length > 0 && <Paper withBorder p="lg" radius="md"><ScatterChart languages={languages} /></Paper>}
       <section className="panel" aria-labelledby="langs-title">
         <h2 id="langs-title">Languages</h2>
         <DataTable label="Languages" rows={languages} columns={languageColumns} csvColumns={languageCsv}

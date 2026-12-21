@@ -59,10 +59,3 @@ export const QA_ISSUE_TEXT: Record<string, string> = {
   opus_variant_skipped: "An OPUS code for a regional or script variant (such as pt_BR); only plain language codes are counted.",
   urielplus_missing: "A language URIEL+ has no typological data for, so no related languages can be suggested.",
 };
-
-const approx = new Intl.NumberFormat("en", { notation: "compact", compactDisplay: "long", maximumSignificantDigits: 2 });
-
-// For sentences: "83 million", "6.6 billion".
-export function formatApprox(value: number): string {
-  return approx.format(value);
-}

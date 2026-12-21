@@ -1,14 +1,14 @@
-import { Button, Group, Paper, Stack, Tabs, VisuallyHidden } from "@mantine/core";
+import { Anchor, Button, Group, Paper, Stack, Tabs, VisuallyHidden } from "@mantine/core";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
 
 import { DataTable } from "../components/DataTable";
 import { EmptyState } from "../components/EmptyState";
 import { FilterBar } from "../components/FilterBar";
 import { Flow } from "../components/Flow";
 import { EMPTY_FILTERS, languageCsv, languageColumns, shareCell } from "../components/columns";
-import { LevelKey, SpeakersRow, WhyItMatters } from "../components/Story";
+import { LevelKey, WhyItMatters } from "../components/Story";
+import { ScatterChart } from "../components/ScatterChart";
 import { useTransferExample } from "../components/useTransferExample";
 import { useUrlFilters } from "../components/useUrlFilters";
 import { summarise } from "../data/aggregate";
@@ -29,12 +29,9 @@ interface GeoRow {
   censusPartial: boolean;
 }
 
-type Tab = "regions" | "countries" | "languages";
-const TABS: { id: Tab; label: string }[] = [
-  { id: "regions", label: "Regions" },
-  { id: "countries", label: "Countries" },
-  { id: "languages", label: "Languages" },
-];
+// The geography tab is one level below the selection: regions, then countries;
+// a selected country has only its languages.
+type View = "geo" | "languages";
 
 function geoRows(bundle: Bundle, inView: Language[]) {
   const byCountry = new Map<string, Language[]>();
@@ -61,23 +58,35 @@ function geoRows(bundle: Bundle, inView: Language[]) {
   return { countries, regions };
 }
 
-const countryColumns: ColumnDef<GeoRow, unknown>[] = [
-  { accessorKey: "name", header: "Country", cell: (c) => <Link to={`/country/${c.row.original.key}`}>{c.row.original.name}</Link> },
-  { accessorKey: "region", header: "Region" },
-  { accessorKey: "languages", header: "Languages in view", cell: (c) => <span className="num">{c.row.original.languages}</span> },
-  { accessorKey: "lowShare", header: "Low-resource share", sortUndefined: "last", cell: (c) => shareCell(c.row.original.lowShare) },
-  {
-    accessorKey: "populationShare", header: "Population affected", sortUndefined: "last",
-    cell: ({ row: { original: r } }) => r.populationShare === null ? "—" : (
-      <span className="num">{r.censusPartial && "at least "}{formatShare(r.populationShare)} <span className="small muted">(census {r.censusYear}{r.censusPartial ? ", partial coverage" : ""})</span></span>
-    ),
-  },
-];
-const regionColumns: ColumnDef<GeoRow, unknown>[] = [
-  { accessorKey: "name", header: "Region", cell: (c) => <Link to={`/region/${c.row.original.key}`}>{c.row.original.name}</Link> },
-  { accessorKey: "languages", header: "Languages in view", cell: (c) => <span className="num">{c.row.original.languages}</span> },
-  { accessorKey: "lowShare", header: "Low-resource share", sortUndefined: "last", cell: (c) => shareCell(c.row.original.lowShare) },
-];
+// Picking a region or country narrows the selection rather than leaving the page.
+function nameCell(onSelect: (key: string) => void) {
+  return (c: { row: { original: GeoRow } }) => (
+    <Anchor component="button" type="button" fz="sm" onClick={() => onSelect(c.row.original.key)}>{c.row.original.name}</Anchor>
+  );
+}
+
+function countryColumns(onSelect: (key: string) => void): ColumnDef<GeoRow, unknown>[] {
+  return [
+    { accessorKey: "name", header: "Country", cell: nameCell(onSelect) },
+    { accessorKey: "languages", header: "Languages in view", cell: (c) => <span className="num">{c.row.original.languages}</span> },
+    { accessorKey: "lowShare", header: "Low-resource share", sortUndefined: "last", cell: (c) => shareCell(c.row.original.lowShare) },
+    {
+      accessorKey: "populationShare", header: "Population affected", sortUndefined: "last",
+      cell: ({ row: { original: r } }) => r.populationShare === null ? "—" : (
+        <span className="num">{r.censusPartial && "at least "}{formatShare(r.populationShare)} <span className="small muted">(census {r.censusYear}{r.censusPartial ? ", partial coverage" : ""})</span></span>
+      ),
+    },
+  ];
+}
+
+function regionColumns(onSelect: (key: string) => void): ColumnDef<GeoRow, unknown>[] {
+  return [
+    { accessorKey: "name", header: "Region", cell: nameCell(onSelect) },
+    { accessorKey: "languages", header: "Languages in view", cell: (c) => <span className="num">{c.row.original.languages}</span> },
+    { accessorKey: "lowShare", header: "Low-resource share", sortUndefined: "last", cell: (c) => shareCell(c.row.original.lowShare) },
+  ];
+}
+
 const geoCsv: CsvColumn<GeoRow>[] = [
   { key: "name", header: "Name" }, { key: "region", header: "Region" }, { key: "languages", header: "Languages in view" },
   { key: "lowShare", header: "Low-resource share" }, { key: "populationShare", header: "Population affected share" },
@@ -88,7 +97,7 @@ export function Overview({ bundle }: { bundle: Bundle }) {
   const [urlFilters, setFilters] = useUrlFilters();
   // Level and family links from other pages are ignored here; the story is about places.
   const filters = useMemo(() => ({ region: urlFilters.region, country: urlFilters.country }), [urlFilters.region, urlFilters.country]);
-  const [tab, setTab] = useState<Tab>("regions");
+  const [view, setView] = useState<View>("geo");
 
   const inView = useMemo(() => applyFilters(bundle, filters), [bundle, filters]);
   const { countries, regions } = useMemo(() => geoRows(bundle, inView), [bundle, inView]);
@@ -111,7 +120,10 @@ export function Overview({ bundle }: { bundle: Bundle }) {
     <>
       {/* The site title already names the page; the heading stays for screen readers and focus after navigation. */}
       <VisuallyHidden component="h1" tabIndex={-1}>Where language data for AI is scarce</VisuallyHidden>
-      <FilterBar bundle={bundle} filters={filters} onChange={setFilters} placeOnly />
+      {/* The selection scopes every chart and table below, so it stays in view. */}
+      <Paper withBorder shadow="xs" p="sm" radius="md" pos="sticky" top={8} style={{ zIndex: 10 }}>
+        <FilterBar bundle={bundle} filters={filters} onChange={setFilters} placeOnly />
+      </Paper>
       {inView.length === 0 ? (
         <section className="panel">
           <EmptyState title={EMPTY_FILTERS.replace(".", "")}>
@@ -122,32 +134,42 @@ export function Overview({ bundle }: { bundle: Bundle }) {
         <>
           <Stack component="section" aria-label="Why this matters" gap="sm"><WhyItMatters example={example} transfer={transfer} /></Stack>
           <Paper component="section" aria-label="Languages by measurement and level" withBorder p="lg" radius="md">
-            <Stack gap="lg"><LevelKey /><Flow languages={inView} /></Stack>
+            <Stack gap="lg"><Flow languages={inView} /><LevelKey /></Stack>
           </Paper>
-          <SpeakersRow languages={inView} />
+          <Paper withBorder p="lg" radius="md"><ScatterChart languages={inView} /></Paper>
         </>
       )}
       <section className="panel" aria-labelledby="tables-title">
-        <Tabs value={tab} onChange={(t) => t && setTab(t as Tab)} keepMounted={false}>
-          <Group justify="space-between" align="center" mb="sm">
-            <h2 id="tables-title">Explore the data</h2>
-            <Tabs.List aria-label="Table">
-              {TABS.map((t) => <Tabs.Tab key={t.id} value={t.id}>{t.label}</Tabs.Tab>)}
-            </Tabs.List>
-          </Group>
-          <Tabs.Panel value="regions">
-            <DataTable label="Regions" rows={regions} columns={regionColumns} csvColumns={geoCsv}
-              exportName="regions" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />
-          </Tabs.Panel>
-          <Tabs.Panel value="countries">
-            <DataTable label="Countries" rows={countries} columns={countryColumns} csvColumns={geoCsv}
-              exportName="countries" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />
-          </Tabs.Panel>
-          <Tabs.Panel value="languages">
+        {filters.country ? (
+          <>
+            <h2 id="tables-title">Languages in {singleCountry?.name}</h2>
             <DataTable label="Languages" rows={inView} columns={languageColumns} csvColumns={languageCsv}
               exportName="languages" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />
-          </Tabs.Panel>
-        </Tabs>
+          </>
+        ) : (
+          <Tabs value={view} onChange={(v) => v && setView(v as View)} keepMounted={false}>
+            <Group justify="space-between" align="center" mb="sm">
+              <h2 id="tables-title">Explore the data</h2>
+              <Tabs.List aria-label="Table">
+                <Tabs.Tab value="geo">{filters.region ? "Countries" : "Regions"}</Tabs.Tab>
+                <Tabs.Tab value="languages">Languages</Tabs.Tab>
+              </Tabs.List>
+            </Group>
+            <Tabs.Panel value="geo">
+              {filters.region ? (
+                <DataTable label="Countries" rows={countries} columns={countryColumns((country) => setFilters({ ...filters, country }))}
+                  csvColumns={geoCsv} exportName="countries" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />
+              ) : (
+                <DataTable label="Regions" rows={regions} columns={regionColumns((region) => setFilters({ region }))}
+                  csvColumns={geoCsv} exportName="regions" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />
+              )}
+            </Tabs.Panel>
+            <Tabs.Panel value="languages">
+              <DataTable label="Languages" rows={inView} columns={languageColumns} csvColumns={languageCsv}
+                exportName="languages" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />
+            </Tabs.Panel>
+          </Tabs>
+        )}
         <p className="small muted">
           Low-resource shares count languages with a measured resource level ({Object.values(TIER_LABEL).slice(0, 4).join(", ").toLowerCase()}).
           Population shares are national census figures (people whose census language is low-resource, out of everyone

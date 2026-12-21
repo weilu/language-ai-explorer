@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pickTransferExample, populationContrast } from "./story";
+import { pickTransferExample } from "./story";
 import type { Language, Tier } from "./types";
 
 function lang(name: string, tier: Tier, speakers: number, words: number): Language {
@@ -10,26 +10,6 @@ function lang(name: string, tier: Tier, speakers: number, words: number): Langua
     equate_ai_resources: null,
   };
 }
-
-describe("populationContrast", () => {
-  it("pairs the most-spoken very low language with the least-spoken medium or high one", () => {
-    const pair = populationContrast([
-      lang("Wu", "very_low", 83e6, 3e6), lang("Other", "very_low", 1e6, 1e5),
-      lang("Estonian", "medium", 1e6, 6e9), lang("Finnish", "medium", 5e6, 2e10), lang("Big", "high", 9e8, 1e12),
-    ]);
-    expect([pair?.scarce.name, pair?.rich.name]).toEqual(["Wu", "Estonian"]);
-  });
-
-  it("accepts a well-resourced language with up to three times the speakers, but no larger", () => {
-    const pair = populationContrast([lang("Mende", "very_low", 2.7e6, 4e5), lang("Finnish", "medium", 5.6e6, 2e10)]);
-    expect(pair?.rich.name).toBe("Finnish");
-  });
-
-  it("has no contrast without a comparable pair", () => {
-    expect(populationContrast([lang("Wu", "very_low", 83e6, 3e6), lang("Big", "high", 9e8, 1e12)])).toBeNull();
-    expect(populationContrast([lang("Estonian", "medium", 1e6, 6e9)])).toBeNull();
-  });
-});
 
 describe("pickTransferExample", () => {
   const as = (l: Language, iso: string, macrolanguage: string | null = null) => ({ ...l, iso, macrolanguage });
