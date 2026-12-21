@@ -20,19 +20,22 @@ export function Figures({ summary, population }: { summary: Summary; population?
   return (
     <section className="figures" aria-label="Headline figures">
       <Figure label="Languages in view" value={summary.total.toLocaleString("en")}>
-        Living languages in Glottolog for this selection.
+        Living languages in Glottolog for this selection; {summary.unknown.toLocaleString("en")} with no text measurement.
       </Figure>
       <Figure label="Low-resource share" value={formatShare(summary.lowShare)}>
-        Very low or low text data, of {summary.known.toLocaleString("en")} measured languages;{" "}
-        {summary.unknown.toLocaleString("en")} with no measurement.
+        Very low or low text data, of {summary.known.toLocaleString("en")} measured languages.
       </Figure>
-      <Figure label="Population affected" value={usable ? formatShare(population.share_low_or_very_low) : "—"}>
-        {usable
-          ? `Share of people whose census language is low-resource (census ${population.census_year}, ${formatShare(population.coverage)} matched).`
-          : "Census-based; shown on country pages where the census allows it."}
-        {usable && population.status === "partial" && ` ${POPULATION_STATUS_TEXT.partial}`}
-        {usable && population.footnotes && ` Census notes: ${population.footnotes}`}
-      </Figure>
+      {usable ? (
+        <Figure label="Population affected" value={formatShare(population.share_low_or_very_low)}>
+          Share of people whose census language is low-resource (census {population.census_year}, {formatShare(population.coverage)} matched).
+          {population.status === "partial" && ` ${POPULATION_STATUS_TEXT.partial}`}
+          {population.footnotes && ` Census notes: ${population.footnotes}`}
+        </Figure>
+      ) : (
+        <Figure label="Speakers of low-resource languages" value={formatShare(summary.speakerShare)}>
+          Share of BYOL global speaker estimates that belong to very low or low languages, among measured languages.
+        </Figure>
+      )}
     </section>
   );
 }

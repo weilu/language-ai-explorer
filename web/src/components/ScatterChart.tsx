@@ -130,7 +130,7 @@ export function ScatterChart({ languages }: { languages: Language[] }) {
           {asTable ? "View as chart" : "View as table"}
         </button>
       </div>
-      <p className="small muted" data-testid="chart-count">{plotted.length.toLocaleString("en")} plotted</p>
+      <p className="small muted" data-testid="chart-count">{plotted.length.toLocaleString("en")} of {languages.length.toLocaleString("en")} languages plotted</p>
       {plotted.length === 0 ? null : asTable ? (
         <ChartTable languages={plotted} />
       ) : (
