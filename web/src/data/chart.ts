@@ -1,4 +1,3 @@
-import { isMeasured } from "./aggregate";
 import { sharesWrittenStandard } from "./story";
 import type { Language, Tier } from "./types";
 
@@ -26,7 +25,8 @@ const GAP_SPEAKERS = 0.35;
 // `all` is the whole bundle, since that standard may lie outside the view.
 export function notableLanguages(languages: Language[], all: Map<string, Language>): string[] {
   const shares = sharesWrittenStandard(all);
-  const measured = languages.filter((l) => isMeasured(l) && !shares(l));
+  // Only positive values can sit on the log axes.
+  const measured = languages.filter((l) => l.plottable && !shares(l));
   const dense = measured.filter((l) => l.speakers! >= MIN_DENSE_SPEAKERS)
     .sort((a, b) => b.words! / b.speakers! - a.words! / a.speakers!)[0];
   const priority = [

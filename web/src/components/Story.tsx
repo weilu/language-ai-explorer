@@ -46,7 +46,7 @@ function TransferSentence({ example }: { example: TransferExample }) {
   if (!relative) return <>For example, the page for {page} lists related languages worth investigating as a starting point.</>;
   return (
     <>
-      For example, {page}, {LEVEL_NOUN[language.tier]} language, is closely related to{" "}
+      For example, {page}, {LEVEL_NOUN[language.tier]} language, is related to{" "}
       <strong>{relative.name}</strong>, {LEVEL_NOUN[relative.tier]} one; its page lists related languages worth investigating.
     </>
   );

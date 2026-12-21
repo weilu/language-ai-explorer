@@ -11,6 +11,11 @@ AES_EXTINCT = "6"
 AES_LABELS = {"1": "not_endangered", "2": "threatened", "3": "shifting",
               "4": "moribund", "5": "nearly_extinct", "6": "extinct"}
 ISOLATE = "Isolate"
+# Glottolog territories the World Bank counts inside another economy, by ISO2.
+TERRITORY_ECONOMY = {
+    "JE": "JG", "GG": "JG",  # Jersey and Guernsey: Channel Islands
+    "GF": "FR", "GP": "FR", "MQ": "FR", "RE": "FR", "YT": "FR",  # French overseas departments
+}
 
 
 def _exclusion_reason(glottocode: str, t: GlottologTables) -> str | None:
@@ -60,9 +65,15 @@ def build_country_languages(
     for lang in languages:
         if not lang.in_scope:
             continue
+        linked: set[str] = set()
         for iso2 in filter(None, glottolog_countries.get(lang.language_key, "").split(";")):
-            if iso2 in iso3_by_iso2:
-                links.append(CountryLanguageRecord(iso3_by_iso2[iso2], lang.language_key, "glottolog", "glottolog"))
+            economy = TERRITORY_ECONOMY.get(iso2, iso2)
+            if economy in iso3_by_iso2:
+                # Several territories of one economy (Guadeloupe, Martinique) yield one link.
+                if iso3_by_iso2[economy] not in linked:
+                    linked.add(iso3_by_iso2[economy])
+                    links.append(CountryLanguageRecord(iso3_by_iso2[economy], lang.language_key,
+                                                       "glottolog" if economy == iso2 else "glottolog_territory", "glottolog"))
             else:
                 issues.append(QAIssue(release_id, "glottolog", f"{lang.language_key}:{iso2}",
                                       "country_not_in_wb_list", f"{lang.name} is associated with {iso2}"))
