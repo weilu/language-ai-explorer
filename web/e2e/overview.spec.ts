@@ -25,6 +25,8 @@ test("the opening states the problem with its key numbers and points to related 
   await page.goto("#/");
   const intro = page.getByRole("region", { name: "Why this matters" });
   await expect(intro).toContainText("20 languages");
+  await expect(intro).toContainText("this creates a language barrier to AI");
+  await expect(intro).toContainText("Chichewa dominates everyday communication");
   await expect(intro.locator("strong").first()).toBeVisible();
   await expect(intro).toContainText("related languages");
   await expect(intro.getByRole("link", { name: "languages" , exact: true })).toHaveCount(0);

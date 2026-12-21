@@ -13,13 +13,13 @@ export function WhyItMatters({ example, transfer }: { example: ReactNode; transf
     <>
       <Text>
         More than <strong>7,000 languages</strong> are spoken worldwide, but fewer than <strong>100</strong> have enough
-        digital text to meaningfully shape how today’s AI models are trained. About <strong>90%</strong> of Common Crawl,
-        the largest open web archive used to train them, comes from just <strong>20 languages</strong>.
+        digital text to meaningfully shape how today’s AI models are trained. Around <strong>90%</strong> of Common Crawl
+        text comes from just <strong>20 languages</strong>.
       </Text>
       <Text>
-        Where most people live and work in local languages, this puts the benefits of AI behind a{" "}
-        <strong>language barrier</strong>: models trained mostly on English perform worse in other languages, cost more
-        to use in them, and can distort meaning, in services from education and health to justice.
+        For people who live and work primarily in local languages, this creates a <strong>language barrier to AI</strong>.
+        Models perform worse in underrepresented languages; inefficient tokenization can increase cost and latency; and
+        meaning can be lost or distorted in applications spanning education, health, and justice.
         {example && <> {example}</>}
       </Text>
       <Text>
