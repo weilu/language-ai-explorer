@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 
-import { formatCount } from "../data/format";
+import { QA_ISSUE_TEXT, formatCount } from "../data/format";
 import type { Bundle } from "../data/types";
 
 export function Methodology({ bundle }: { bundle: Bundle }) {
@@ -100,7 +100,7 @@ export function Methodology({ bundle }: { bundle: Bundle }) {
             <thead><tr><th scope="col">Source</th><th scope="col">Issue</th><th scope="col">Count</th></tr></thead>
             <tbody>
               {[...qa].sort((a, b) => b.count - a.count).map((q) => (
-                <tr key={`${q.source_id}-${q.issue_type}`}><td>{q.source_id}</td><td>{q.issue_type.replace(/_/g, " ")}</td><td className="num">{q.count.toLocaleString("en")}</td></tr>
+                <tr key={`${q.source_id}-${q.issue_type}`}><td>{q.source_id}</td><td>{QA_ISSUE_TEXT[q.issue_type] ?? q.issue_type.replace(/_/g, " ")}</td><td className="num">{q.count.toLocaleString("en")}</td></tr>
               ))}
             </tbody>
           </table>

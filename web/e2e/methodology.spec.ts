@@ -15,3 +15,11 @@ test("methodology lists every source with its licence and citation", async ({ pa
   await expect(page.getByText("5 million words", { exact: false }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Full attribution notice" })).toHaveAttribute("href", "./NOTICE.md");
 });
+
+test("each data-quality issue says what it means", async ({ page }) => {
+  await page.goto("#/methodology");
+  const table = page.getByRole("table", { name: "Data-quality issues" });
+  await expect(table.getByRole("columnheader")).toHaveText(["Source", "Issue", "Count"]);
+  const macro = table.getByRole("row").filter({ hasText: "opus" }).filter({ hasText: "macrolanguage" });
+  await expect(macro).toContainText("covers several languages");
+});
