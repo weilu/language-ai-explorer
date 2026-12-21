@@ -23,7 +23,7 @@ def cli_dist(tmp_path_factory):
 
 
 def test_cli_all_on_fixtures(cli_dist):
-    assert json.loads((cli_dist / "manifest.json").read_text())["mode"] == "fixture"
+    assert json.loads((cli_dist / "release.json").read_text())["mode"] == "fixture"
     assert validate_bundle(cli_dist, expect_mode="fixture") == []
 
 
@@ -34,9 +34,9 @@ def _copy_bundle(cli_dist, tmp_path):
 
 
 def _edit_manifest(bundle, edit):
-    manifest = json.loads((bundle / "manifest.json").read_text())
+    manifest = json.loads((bundle / "release.json").read_text())
     edit(manifest)
-    (bundle / "manifest.json").write_text(json.dumps(manifest))
+    (bundle / "release.json").write_text(json.dumps(manifest))
 
 
 def test_validate_detects_tampered_file(cli_dist, tmp_path):
@@ -109,8 +109,8 @@ def test_manifest_value_types_validated(cli_dist, tmp_path, edit):
 
 def test_malformed_manifest_reported_not_raised(cli_dist, tmp_path):
     copy = _copy_bundle(cli_dist, tmp_path)
-    (copy / "manifest.json").write_text("{not json")
-    assert any("manifest.json" in e for e in validate_bundle(copy))
+    (copy / "release.json").write_text("{not json")
+    assert any("release.json" in e for e in validate_bundle(copy))
 
 
 @pytest.mark.parametrize("victim", ["regions.json", "lang/cent1989.json"])
@@ -183,7 +183,7 @@ def test_fixture_mode_survives_separate_export(tmp_path):
               "--curated-dir", str(tmp_path / "curated"), "--dist-dir", str(tmp_path / "dist")]
     assert main(["build", "--mode", "fixture", *common]) == 0
     assert main(["export", *common]) == 0
-    manifest = json.loads((tmp_path / "dist" / "data" / "manifest.json").read_text())
+    manifest = json.loads((tmp_path / "dist" / "data" / "release.json").read_text())
     assert manifest["mode"] == "fixture"
     assert main(["export", "--mode", "production", *common]) == 1
 
@@ -197,8 +197,8 @@ def test_every_source_needs_a_licence_entry(cli_dist, tmp_path, source):
 
 def test_undecodable_manifest_reported(cli_dist, tmp_path):
     copy = _copy_bundle(cli_dist, tmp_path)
-    (copy / "manifest.json").write_bytes(b"\xff\xfe\x00{")
-    assert any("manifest.json" in e for e in validate_bundle(copy))
+    (copy / "release.json").write_bytes(b"\xff\xfe\x00{")
+    assert any("release.json" in e for e in validate_bundle(copy))
 
 
 @pytest.mark.parametrize("entry", ["../outside.json", "/etc/hosts", "lang"])
@@ -250,11 +250,11 @@ def test_non_standard_json_constants_rejected(cli_dist, tmp_path):
 
 def test_manifest_symlink_outside_bundle_rejected(cli_dist, tmp_path):
     copy = _copy_bundle(cli_dist, tmp_path)
-    outside = copy.parent / "manifest.json"
-    outside.write_text((copy / "manifest.json").read_text())
-    (copy / "manifest.json").unlink()
-    (copy / "manifest.json").symlink_to(outside)
-    assert any("manifest.json" in e and "outside" in e for e in validate_bundle(copy))
+    outside = copy.parent / "release.json"
+    outside.write_text((copy / "release.json").read_text())
+    (copy / "release.json").unlink()
+    (copy / "release.json").symlink_to(outside)
+    assert any("release.json" in e and "outside" in e for e in validate_bundle(copy))
 
 
 def test_detail_key_must_match_filename(cli_dist, tmp_path):

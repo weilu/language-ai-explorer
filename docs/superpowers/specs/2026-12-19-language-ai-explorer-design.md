@@ -147,7 +147,7 @@ Written as Parquet locally; as Delta tables in Unity Catalog when run on Databri
 
 ### 4.9 Publication bundle (`dist/data/`)
 
-- `manifest.json` — release_id, built_at, mode (`production` | `fixture`), schema_version, sources with versions/licences, per-file sha256.
+- `release.json` (named so Posit Connect, which drops any `manifest.json` from a bundle, keeps it) — release_id, built_at, mode (`production` | `fixture`), schema_version, sources with versions/licences, per-file sha256.
 - `languages.json` — compact array of in-scope languages: key, name, iso, family, tier, words, speakers, opus pairs, country ISO3 list (~1 MB raw, ~200 KB gzipped).
 - `countries.json`, `regions.json`, `sources.json`.
 - `lang/<glottocode>.json` — per-language detail (script breakdown, OPUS per-corpus, related languages, EQUATE if language-level, source notes), loaded on demand.

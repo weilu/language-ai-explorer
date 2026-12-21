@@ -18,7 +18,7 @@ def load(bundle, name):
 
 
 def test_manifest_checksums_match_files(bundle):
-    manifest = load(bundle, "manifest.json")
+    manifest = load(bundle, "release.json")
     assert (manifest["mode"], manifest["schema_version"], manifest["release_id"]) == ("fixture", "1", "test")
     assert "languages.json" in manifest["files"]
     for rel, digest in manifest["files"].items():
@@ -68,7 +68,7 @@ def test_non_redistributable_source_withheld(fixture_config, built_release, tmp_
     out = _export_with(fixture_config, built_release, tmp_path, blocked=("equate", "opus"))
     languages = load(out, "languages.json")
     assert all(lang["equate_ai_resources"] is None and lang["opus_pairs"] is None for lang in languages)
-    withheld = load(out, "manifest.json")["withheld"]
+    withheld = load(out, "release.json")["withheld"]
     assert withheld["equate_ai_resources"] == withheld["opus_pairs"] == "not_licensed_for_publication"
     detail = load(out, "lang/cent1989.json")
     assert detail["equate"] is None and detail["opus_corpora"] is None
@@ -132,7 +132,7 @@ def test_no_composite_equate_fields_anywhere(bundle):
 
 
 def test_non_default_missing_reasons_exported(bundle):
-    manifest = load(bundle, "manifest.json")
+    manifest = load(bundle, "release.json")
     assert manifest["default_missing_reason"] == "no_observation"
     english = load(bundle, "lang/stan1293.json")
     # English has models but no recorded date: the default reason, so not repeated.
@@ -143,7 +143,7 @@ def test_non_default_missing_reasons_exported(bundle):
 def test_failed_export_keeps_previous_bundle(fixture_config, built_release, tmp_path, monkeypatch):
     cfg = dataclasses.replace(fixture_config, dist_dir=tmp_path / "dist")
     first = export_bundle(cfg, built_release)
-    original = (first / "manifest.json").read_text()
+    original = (first / "release.json").read_text()
 
     def boom(*args, **kwargs):
         raise OSError("disk full")
@@ -151,7 +151,7 @@ def test_failed_export_keeps_previous_bundle(fixture_config, built_release, tmp_
     monkeypatch.setattr("lae_pipeline.export._write_language_details", boom)
     with pytest.raises(OSError):
         export_bundle(cfg, built_release)
-    assert (first / "manifest.json").read_text() == original
+    assert (first / "release.json").read_text() == original
 
 
 def test_no_models_reason_survives_export(fixture_config, built_release, tmp_path):
@@ -185,7 +185,7 @@ def test_release_recorded_only_after_promotion(fixture_config, built_release, tm
     with pytest.raises(PermissionError):
         export_bundle(cfg, built_release)
     assert not history.exists()
-    assert (good / "manifest.json").exists()  # the previous bundle is restored
+    assert (good / "release.json").exists()  # the previous bundle is restored
 
 
 def test_bundle_json_is_strict(bundle):

@@ -30,7 +30,7 @@ class PublishResult:
 
 def publish(site: Path, *, server: str, content_guid: str, api_key: str | None, dry_run: bool = True,
             runner=subprocess.run, timeout_s: float = 60) -> PublishResult:
-    manifest = json.loads((site / "data" / "manifest.json").read_text())
+    manifest = json.loads((site / "data" / "release.json").read_text())
     if manifest.get("mode") != "production":
         raise PublishRefused(f"site was built from {manifest.get('mode')} data; only production bundles are published")
     errors = validate_bundle(site / "data", expect_mode="production", floors=Floors())
@@ -47,7 +47,7 @@ def publish(site: Path, *, server: str, content_guid: str, api_key: str | None, 
         raise PublishRefused("CONNECT_API_KEY is not set")
     runner(command, env={**os.environ, "CONNECT_API_KEY": api_key}, check=True)
 
-    url = f"{server.rstrip('/')}/content/{content_guid}/data/manifest.json"
+    url = f"{server.rstrip('/')}/content/{content_guid}/data/release.json"
     response = requests.get(url, headers={"Authorization": f"Key {api_key}"}, timeout=timeout_s)
     response.raise_for_status()
     live = response.json().get("release_id")
