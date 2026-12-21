@@ -1,10 +1,13 @@
 """`lae publish-posit`: deploys the assembled static site to an existing Posit
-Connect content item and checks the live release. Dry run by default."""
+Connect content item through Connect's API and checks the live release. Dry run
+by default."""
 from __future__ import annotations
 
+import hashlib
+import io
 import json
-import os
-import subprocess
+import tarfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,13 +26,56 @@ class PublishVerificationError(RuntimeError):
 
 @dataclass(frozen=True)
 class PublishResult:
-    command: list[str]
     deployed: bool
+    bundle_id: str | None
     live_release: str | None
 
 
+def _bundle(site: Path) -> tuple[bytes, int]:
+    """A gzipped tar of the site with Connect's static-content manifest at its root."""
+    files = sorted(p for p in site.rglob("*") if p.is_file())
+    manifest = {
+        "version": 1,
+        "metadata": {"appmode": "static", "primary_html": "index.html", "entrypoint": "index.html"},
+        "files": {p.relative_to(site).as_posix(): {"checksum": hashlib.md5(p.read_bytes()).hexdigest()} for p in files},
+    }
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+        data = json.dumps(manifest, indent=2).encode()
+        info = tarfile.TarInfo("manifest.json")
+        info.size = len(data)
+        tar.addfile(info, io.BytesIO(data))
+        for p in files:
+            tar.add(p, arcname=p.relative_to(site).as_posix())
+    return buffer.getvalue(), len(files)
+
+
+def _activate(session: requests.Session, api: str, guid: str, bundle_id: str, *, timeout_s: float,
+              task_timeout_s: float, poll_s: float, sleep) -> None:
+    response = session.post(f"{api}/content/{guid}/deploy", json={"bundle_id": bundle_id}, timeout=timeout_s)
+    response.raise_for_status()
+    task_id = response.json()["task_id"]
+    deadline = time.monotonic() + task_timeout_s
+    while True:
+        task = session.get(f"{api}/tasks/{task_id}", params={"wait": 5}, timeout=timeout_s)
+        status = task.json() if task.headers.get("content-type", "").startswith("application/json") else {}
+        if task.ok and status.get("finished"):
+            if status.get("code") or status.get("error"):
+                raise PublishVerificationError(f"Connect could not activate bundle {bundle_id}: {status.get('error')}")
+            return
+        if not task.ok:
+            # Behind a load balancer without sticky sessions, task lookups often reach
+            # a node that never ran the task; the content's active bundle settles it.
+            content = session.get(f"{api}/content/{guid}", timeout=timeout_s)
+            if content.ok and str(content.json().get("bundle_id")) == bundle_id:
+                return
+        if time.monotonic() >= deadline:
+            raise PublishVerificationError(f"activation of bundle {bundle_id} did not finish in {task_timeout_s:.0f}s")
+        sleep(poll_s)
+
+
 def publish(site: Path, *, server: str, content_guid: str, api_key: str | None, dry_run: bool = True,
-            runner=subprocess.run, timeout_s: float = 60) -> PublishResult:
+            timeout_s: float = 300, task_timeout_s: float = 900, poll_s: float = 5, sleep=time.sleep) -> PublishResult:
     manifest = json.loads((site / "data" / "release.json").read_text())
     if manifest.get("mode") != "production":
         raise PublishRefused(f"site was built from {manifest.get('mode')} data; only production bundles are published")
@@ -37,20 +83,27 @@ def publish(site: Path, *, server: str, content_guid: str, api_key: str | None, 
     if errors:
         raise PublishRefused("bundle failed validation: " + "; ".join(errors[:5]))
 
-    # The key travels in the environment (rsconnect reads CONNECT_API_KEY), never
-    # on the command line, so it can't appear in process listings or logs.
-    command = ["rsconnect", "deploy", "html", "--server", server, "--app-id", content_guid, str(site)]
+    archive, count = _bundle(site)
     if dry_run:
-        print("dry run; would execute:", " ".join(command))
-        return PublishResult(command, False, None)
+        print(f"dry run; would upload {count} files ({len(archive) / 1e6:.1f} MB) to {server} content {content_guid} "
+              "and activate them")
+        return PublishResult(False, None, None)
     if not api_key:
         raise PublishRefused("CONNECT_API_KEY is not set")
-    runner(command, env={**os.environ, "CONNECT_API_KEY": api_key}, check=True)
 
-    url = f"{server.rstrip('/')}/content/{content_guid}/data/release.json"
-    response = requests.get(url, headers={"Authorization": f"Key {api_key}"}, timeout=timeout_s)
-    response.raise_for_status()
+    api = f"{server.rstrip('/')}/__api__/v1"
+    with requests.Session() as session:
+        # The key goes only in this header, never into logs or error messages.
+        session.headers["Authorization"] = f"Key {api_key}"
+        upload = session.post(f"{api}/content/{content_guid}/bundles", data=archive,
+                              headers={"Content-Type": "application/gzip"}, timeout=timeout_s)
+        upload.raise_for_status()
+        bundle_id = str(upload.json()["id"])
+        _activate(session, api, content_guid, bundle_id, timeout_s=timeout_s, task_timeout_s=task_timeout_s,
+                  poll_s=poll_s, sleep=sleep)
+        response = session.get(f"{server.rstrip('/')}/content/{content_guid}/data/release.json", timeout=timeout_s)
+        response.raise_for_status()
     live = response.json().get("release_id")
     if live != manifest["release_id"]:
         raise PublishVerificationError(f"Connect serves release {live!r}, expected {manifest['release_id']!r}")
-    return PublishResult(command, True, live)
+    return PublishResult(True, bundle_id, live)

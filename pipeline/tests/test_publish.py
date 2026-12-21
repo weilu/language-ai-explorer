@@ -1,6 +1,8 @@
 import dataclasses
+import io
 import json
 import shutil
+import tarfile
 
 import pandas as pd
 
@@ -88,38 +90,85 @@ def test_fixture_sites_are_refused(site):
         publish(site, server=SERVER, content_guid=GUID, api_key=SECRET, dry_run=True)
 
 
-def test_dry_run_prints_command_without_key(site, tmp_path, capsys, monkeypatch):
+API = f"{SERVER}/__api__/v1"
+LIVE = f"{SERVER}/content/{GUID}/data/release.json"
+LOOKUP_FAILURE = {"code": 141, "error": "Task lookup failures can indicate that a load balancer is not using sticky sessions"}
+
+
+def deploy(site, tmp_path, monkeypatch, **kwargs):
+    monkeypatch.setattr("lae_pipeline.publish_posit.validate_bundle", lambda *a, **k: [])
+    return publish(production_copy(site, tmp_path), server=SERVER, content_guid=GUID, api_key=SECRET,
+                   dry_run=False, sleep=lambda _: None, **kwargs)
+
+
+def uploaded_files(request):
+    with tarfile.open(fileobj=io.BytesIO(request.body), mode="r:gz") as tar:
+        return {m.name: tar.extractfile(m).read() for m in tar.getmembers() if m.isfile()}
+
+
+def test_dry_run_describes_the_upload_without_the_key(site, tmp_path, capsys, monkeypatch):
     monkeypatch.setattr("lae_pipeline.publish_posit.validate_bundle", lambda *a, **k: [])
     result = publish(production_copy(site, tmp_path), server=SERVER, content_guid=GUID, api_key=SECRET, dry_run=True)
     assert result.deployed is False
-    assert result.command[:3] == ["rsconnect", "deploy", "html"] and GUID in result.command
     out = capsys.readouterr()
-    assert SECRET not in out.out + out.err and SECRET not in " ".join(result.command)
+    assert GUID in out.out and SECRET not in out.out + out.err
+
+
+@responses.activate
+def test_deploy_uploads_a_static_bundle_activates_it_and_checks_the_live_release(site, tmp_path, monkeypatch):
+    responses.post(f"{API}/content/{GUID}/bundles", json={"id": "7"})
+    responses.post(f"{API}/content/{GUID}/deploy", json={"task_id": "t1"})
+    responses.get(f"{API}/tasks/t1", json={"finished": True, "code": 0, "error": ""})
+    responses.get(LIVE, json={"release_id": "test"})
+    result = deploy(site, tmp_path, monkeypatch)
+    assert (result.deployed, result.bundle_id, result.live_release) == (True, "7", "test")
+    files = uploaded_files(responses.calls[0].request)
+    manifest = json.loads(files["manifest.json"])
+    assert manifest["metadata"]["appmode"] == "static" and manifest["metadata"]["primary_html"] == "index.html"
+    assert "data/release.json" in files and "index.html" in files and "data/release.json" in manifest["files"]
+    assert json.loads(responses.calls[1].request.body) == {"bundle_id": "7"}
+    assert all(c.request.headers["Authorization"] == f"Key {SECRET}" for c in responses.calls)
+
+
+@responses.activate
+def test_task_lookup_failures_fall_back_to_the_active_bundle(site, tmp_path, monkeypatch):
+    # Behind a load balancer without sticky sessions, most task lookups miss the node running the task.
+    responses.post(f"{API}/content/{GUID}/bundles", json={"id": "7"})
+    responses.post(f"{API}/content/{GUID}/deploy", json={"task_id": "t1"})
+    responses.get(f"{API}/tasks/t1", json=LOOKUP_FAILURE, status=404)
+    responses.get(f"{API}/content/{GUID}", json={"bundle_id": "6"})
+    responses.get(f"{API}/content/{GUID}", json={"bundle_id": "7"})
+    responses.get(LIVE, json={"release_id": "test"})
+    assert deploy(site, tmp_path, monkeypatch).bundle_id == "7"
+
+
+@responses.activate
+def test_failed_activation_is_reported(site, tmp_path, monkeypatch):
+    responses.post(f"{API}/content/{GUID}/bundles", json={"id": "7"})
+    responses.post(f"{API}/content/{GUID}/deploy", json={"task_id": "t1"})
+    responses.get(f"{API}/tasks/t1", json={"finished": True, "code": 1, "error": "bundle rejected"})
+    with pytest.raises(PublishVerificationError, match="bundle rejected"):
+        deploy(site, tmp_path, monkeypatch)
+
+
+@responses.activate
+def test_activation_that_never_finishes_times_out(site, tmp_path, monkeypatch):
+    responses.post(f"{API}/content/{GUID}/bundles", json={"id": "7"})
+    responses.post(f"{API}/content/{GUID}/deploy", json={"task_id": "t1"})
+    responses.get(f"{API}/tasks/t1", json={"finished": False, "code": 0, "error": ""})
+    responses.get(f"{API}/content/{GUID}", json={"bundle_id": "6"})
+    with pytest.raises(PublishVerificationError, match="did not finish"):
+        deploy(site, tmp_path, monkeypatch, task_timeout_s=0)
 
 
 @responses.activate
 def test_deploy_verifies_live_release(site, tmp_path, monkeypatch):
-    monkeypatch.setattr("lae_pipeline.publish_posit.validate_bundle", lambda *a, **k: [])
-    calls = []
-
-    def runner(cmd, env, check):
-        calls.append((cmd, env))
-
-    responses.get(f"{SERVER}/content/{GUID}/data/release.json", json={"release_id": "older"})
+    responses.post(f"{API}/content/{GUID}/bundles", json={"id": "7"})
+    responses.post(f"{API}/content/{GUID}/deploy", json={"task_id": "t1"})
+    responses.get(f"{API}/tasks/t1", json={"finished": True, "code": 0, "error": ""})
+    responses.get(LIVE, json={"release_id": "older"})
     with pytest.raises(PublishVerificationError, match="older"):
-        publish(production_copy(site, tmp_path), server=SERVER, content_guid=GUID, api_key=SECRET,
-                dry_run=False, runner=runner)
-    assert calls and calls[0][1]["CONNECT_API_KEY"] == SECRET and SECRET not in " ".join(calls[0][0])
-    assert responses.calls[0].request.headers["Authorization"] == f"Key {SECRET}"
-
-
-@responses.activate
-def test_deploy_success(site, tmp_path, monkeypatch):
-    monkeypatch.setattr("lae_pipeline.publish_posit.validate_bundle", lambda *a, **k: [])
-    responses.get(f"{SERVER}/content/{GUID}/data/release.json", json={"release_id": "test"})
-    result = publish(production_copy(site, tmp_path), server=SERVER, content_guid=GUID, api_key=SECRET,
-                     dry_run=False, runner=lambda cmd, env, check: None)
-    assert (result.deployed, result.live_release) == (True, "test")
+        deploy(site, tmp_path, monkeypatch)
 
 
 def test_real_deploy_requires_api_key(site, tmp_path, monkeypatch):
