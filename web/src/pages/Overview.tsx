@@ -69,7 +69,7 @@ const countryColumns: ColumnDef<GeoRow, unknown>[] = [
   {
     accessorKey: "populationShare", header: "Population affected", sortUndefined: "last",
     cell: ({ row: { original: r } }) => r.populationShare === null ? "—" : (
-      <span className="num">{formatShare(r.populationShare)} <span className="small muted">(census {r.censusYear}{r.censusPartial ? ", partial coverage" : ""})</span></span>
+      <span className="num">{r.censusPartial && "at least "}{formatShare(r.populationShare)} <span className="small muted">(census {r.censusYear}{r.censusPartial ? ", partial coverage" : ""})</span></span>
     ),
   },
 ];
@@ -99,7 +99,7 @@ export function Overview({ bundle }: { bundle: Bundle }) {
   // usable census gets its own figure instead.
   const example = singleCountry
     ? hasCensusShare(census) && (
-      <>In {singleCountry.name}, <strong>{formatShare(census.share_low_or_very_low)}</strong> of people with a stated language in
+      <>In {singleCountry.name}, <strong>{census.status === "partial" && "at least "}{formatShare(census.share_low_or_very_low)}</strong> of people with a stated language in
         the {census.census_year} census reported a low- or extreme-low-resource language.</>
     )
     : (!filters.region || filters.region === "SSF") && (

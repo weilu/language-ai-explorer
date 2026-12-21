@@ -31,8 +31,11 @@ KNOWN_TIERS = {"very_low", "low", "medium", "high"}
 # Categories summing above the total mean people could report several languages.
 EXCLUSIVITY_TOLERANCE = 1.01
 MIN_COVERAGE = 0.80
+# Unmatched people stay in the denominator, so a share is a lower bound that
+# becomes meaningless once most people are unmatched.
+MIN_REPORTABLE_COVERAGE = 0.50
 
-Status = Literal["available", "partial", "not_mutually_exclusive", "combined_categories", "not_person_count",
+Status = Literal["available", "partial", "low_coverage", "not_mutually_exclusive", "combined_categories", "not_person_count",
                  "subgroup_only", "inconsistent_counts"]
 
 
@@ -167,6 +170,10 @@ def compute_population_indicators(
             continue
         # Within the tolerance an excess is rounding noise; cap at 100%.
         coverage = min(classified / denominator, 1.0)
+        if coverage < MIN_REPORTABLE_COVERAGE:
+            indicators.append(CountryPopulationIndicator(
+                country, year, total, not_stated, low, unknown, unmatched, coverage, None, "low_coverage", footnotes))
+            continue
         indicators.append(CountryPopulationIndicator(
             country, year, total, not_stated, low, unknown, unmatched, coverage, min(low / denominator, 1.0),
             "available" if coverage >= MIN_COVERAGE else "partial", footnotes))

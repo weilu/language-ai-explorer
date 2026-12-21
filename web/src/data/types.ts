@@ -27,6 +27,7 @@ export interface Language {
 export type PopulationStatus =
   | "available"
   | "partial"
+  | "low_coverage"
   | "not_mutually_exclusive"
   | "combined_categories"
   | "not_person_count"

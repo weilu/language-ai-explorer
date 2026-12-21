@@ -32,7 +32,8 @@ export const UNPLOTTED_TEXT: Record<UnplottedReason, string> = {
 
 export const POPULATION_STATUS_TEXT: Record<PopulationStatus, string> = {
   available: "Census coverage is high enough to report the share.",
-  partial: "Shown with caution: under 80% of the census population could be matched to a classified language.",
+  partial: "Shown with caution: under 80% of the census population could be matched to a classified language, so the true share may be higher.",
+  low_coverage: "Not shown: fewer than half of the people in this census could be matched to a classified language, so a share would mislead.",
   not_mutually_exclusive:
     "Not shown: this census counts people once per language they report, so shares of people can’t be computed.",
   combined_categories:

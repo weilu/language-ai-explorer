@@ -214,3 +214,20 @@ def test_rounding_excess_capped_at_one(census, glottolog, languages, links, clas
         {"language": "Total", "value": 1000}, {"language": "Hausa", "value": 1005}])
     india = {i.country_key: i for i in indicators}["IND"]
     assert india.coverage == india.share_low_or_very_low == 1.0
+
+
+def test_share_withheld_when_most_people_are_unmatched(census, glottolog, languages, links, classified):
+    # Albania 2023: "Albanian" is an ISO macrolanguage Glottolog splits, so nobody matched and the share read 0%.
+    indicators, _, _ = _run(census, glottolog, languages, links, classified, [
+        {"language": "Total", "value": 1000}, {"language": "Unlisted Tongue", "value": 600},
+        {"language": "Hausa", "value": 400}])
+    india = {i.country_key: i for i in indicators}["IND"]
+    assert (india.status, india.share_low_or_very_low, india.coverage) == ("low_coverage", None, 0.4)
+
+
+def test_share_shown_with_caution_between_half_and_most_matched(census, glottolog, languages, links, classified):
+    indicators, _, _ = _run(census, glottolog, languages, links, classified, [
+        {"language": "Total", "value": 1000}, {"language": "Unlisted Tongue", "value": 400},
+        {"language": "Hausa", "value": 600}])
+    india = {i.country_key: i for i in indicators}["IND"]
+    assert (india.status, india.share_low_or_very_low) == ("partial", 0.6)

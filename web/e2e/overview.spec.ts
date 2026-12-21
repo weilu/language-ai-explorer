@@ -173,7 +173,10 @@ test("re-rendering the chart keeps a single click handler", async ({ page }) => 
 
 test("population figures carry their census context", async ({ page }) => {
   await page.goto("#/country/IND");
-  await expect(page.getByRole("region", { name: "Population whose census language is low-resource" })).toContainText("Shown with caution");
+  const census = page.getByRole("region", { name: "Population whose census language is low-resource" });
+  // The fixture matches almost none of India's census labels, so its share is withheld.
+  await expect(census).toContainText("fewer than half of the people in this census could be matched");
+  await expect(census.getByTestId("census-share")).toHaveCount(0);
   await page.goto("#/");
   await page.getByRole("tab", { name: "Countries" }).click();
   const cambodia = page.getByRole("table", { name: "Countries" }).getByRole("row").filter({ hasText: "Cambodia" });
