@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 // layout checks see the whole page.
 async function settled(page: Page, route: string) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  if (route === "#/" || route.startsWith("#/country/")) {
+  if (route === "#/" || route.startsWith("#/?country=")) {
     await expect(page.locator('.chart__canvas[data-ready="true"]')).toBeAttached();
   }
   if (route.startsWith("#/language/")) {
@@ -14,7 +14,7 @@ async function settled(page: Page, route: string) {
   }
 }
 
-for (const route of ["#/", "#/country/KHM", "#/language/viet1252", "#/methodology", "#/countries"]) {
+for (const route of ["#/", "#/?country=KHM", "#/language/viet1252", "#/methodology", "#/languages"]) {
   test(`no serious accessibility violations on ${route}`, async ({ page }) => {
     await page.goto(route);
     await settled(page, route);
@@ -37,7 +37,7 @@ test("keyboard-only: search, open a profile, focus lands on its heading", async 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vietnamese");
 });
 
-for (const route of ["#/", "#/language/viet1252", "#/country/KHM"]) {
+for (const route of ["#/", "#/language/viet1252", "#/?country=KHM"]) {
   test(`no horizontal scrolling at phone width on ${route}`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto(route);

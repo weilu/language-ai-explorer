@@ -38,9 +38,9 @@ test("ranks an exact code above name matches", async ({ page }) => {
 test("arrow keys move through the results before Enter opens one", async ({ page }) => {
   const search = page.getByRole("combobox", { name: "Search languages, countries and regions" });
   await search.fill("lao");
-  const options = page.getByRole("listbox").getByRole("option");
-  const second = (await options.nth(1).textContent())!;
+  // Languages rank before countries with the same prefix: Lao, then Lao PDR.
+  await expect(page.getByRole("listbox").getByRole("option").nth(1)).toContainText("Lao PDR");
   await search.press("ArrowDown");
   await search.press("Enter");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(second.replace(/(Language|Country|Region)$/, ""));
+  await expect(page).toHaveURL(/#\/\?country=LAO$/);
 });

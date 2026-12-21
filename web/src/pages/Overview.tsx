@@ -1,20 +1,21 @@
-import { Anchor, Button, Group, Paper, Stack, Tabs, VisuallyHidden } from "@mantine/core";
+import { Anchor, Box, Button, Group, Paper, Stack, Tabs, VisuallyHidden } from "@mantine/core";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 
+import { CensusPanel } from "../components/CensusPanel";
 import { DataTable } from "../components/DataTable";
 import { EmptyState } from "../components/EmptyState";
 import { FilterBar } from "../components/FilterBar";
 import { Flow } from "../components/Flow";
-import { EMPTY_FILTERS, languageCsv, languageColumns, shareCell } from "../components/columns";
+import { EMPTY_FILTERS, languageCsv, languageColumns } from "../components/columns";
 import { LevelKey, WhyItMatters } from "../components/Story";
 import { ScatterChart } from "../components/ScatterChart";
 import { useTransferExample } from "../components/useTransferExample";
 import { useUrlFilters } from "../components/useUrlFilters";
-import { summarise } from "../data/aggregate";
+import { isMeasured } from "../data/aggregate";
 import type { CsvColumn } from "../data/csv";
 import { applyFilters } from "../data/filters";
-import { TIER_LABEL, formatShare } from "../data/format";
+import { formatShare } from "../data/format";
 import { hasCensusShare } from "../data/population";
 import type { Bundle, Language } from "../data/types";
 
@@ -23,7 +24,9 @@ interface GeoRow {
   name: string;
   region: string;
   languages: number;
-  lowShare: number | null;
+  measured: number;
+  low: number;
+  extremeLow: number;
   populationShare: number | null;
   censusYear: number | null;
   censusPartial: boolean;
@@ -33,17 +36,26 @@ interface GeoRow {
 // a selected country has only its languages.
 type View = "geo" | "languages";
 
+// Counts on the flow chart's basis: measured means both a word count and a speaker estimate.
+function counts(langs: Language[]) {
+  const measured = langs.filter(isMeasured);
+  return {
+    languages: langs.length, measured: measured.length,
+    low: measured.filter((l) => l.tier === "low" || l.tier === "very_low").length,
+    extremeLow: measured.filter((l) => l.tier === "very_low").length,
+  };
+}
+
 function geoRows(bundle: Bundle, inView: Language[]) {
   const byCountry = new Map<string, Language[]>();
   for (const l of inView) for (const c of l.countries) byCountry.set(c, [...(byCountry.get(c) ?? []), l]);
   const countries: GeoRow[] = bundle.countries
     .filter((c) => byCountry.has(c.key))
     .map((c) => {
-      const langs = byCountry.get(c.key)!;
       const pop = c.population;
       const usable = hasCensusShare(pop);
-      return { key: c.key, name: c.name, region: c.region_name, languages: langs.length,
-        lowShare: summarise(langs).lowShare, populationShare: usable ? pop.share_low_or_very_low : null,
+      return { key: c.key, name: c.name, region: c.region_name, ...counts(byCountry.get(c.key)!),
+        populationShare: usable ? pop.share_low_or_very_low : null,
         censusYear: usable ? pop.census_year : null, censusPartial: Boolean(usable && pop.status === "partial") };
     });
   const regions: GeoRow[] = bundle.regions
@@ -51,11 +63,23 @@ function geoRows(bundle: Bundle, inView: Language[]) {
       const members = new Set(r.countries);
       // A language spoken in several countries of the region counts once.
       const langs = inView.filter((l) => l.countries.some((c) => members.has(c)));
-      return { key: r.key, name: r.name, region: r.name, languages: langs.length, lowShare: summarise(langs).lowShare,
-        populationShare: null, censusYear: null, censusPartial: false };
+      return { key: r.key, name: r.name, region: r.name, ...counts(langs), populationShare: null, censusYear: null, censusPartial: false };
     })
     .filter((r) => r.languages > 0);
   return { countries, regions };
+}
+
+const ofMeasured = (n: number, r: GeoRow) => (
+  <span className="num">{n.toLocaleString("en")} ({formatShare(r.measured ? n / r.measured : null)})</span>
+);
+
+function countColumns(): ColumnDef<GeoRow, unknown>[] {
+  return [
+    { accessorKey: "languages", header: "Languages", cell: (c) => <span className="num">{c.row.original.languages.toLocaleString("en")}</span> },
+    { accessorKey: "measured", header: "Measured", cell: (c) => <span className="num">{c.row.original.measured.toLocaleString("en")}</span> },
+    { accessorKey: "low", header: "Low-resource", cell: (c) => ofMeasured(c.row.original.low, c.row.original) },
+    { accessorKey: "extremeLow", header: "Extreme-low", cell: (c) => ofMeasured(c.row.original.extremeLow, c.row.original) },
+  ];
 }
 
 // Picking a region or country narrows the selection rather than leaving the page.
@@ -68,8 +92,7 @@ function nameCell(onSelect: (key: string) => void) {
 function countryColumns(onSelect: (key: string) => void): ColumnDef<GeoRow, unknown>[] {
   return [
     { accessorKey: "name", header: "Country", cell: nameCell(onSelect) },
-    { accessorKey: "languages", header: "Languages in view", cell: (c) => <span className="num">{c.row.original.languages}</span> },
-    { accessorKey: "lowShare", header: "Low-resource share", sortUndefined: "last", cell: (c) => shareCell(c.row.original.lowShare) },
+    ...countColumns(),
     {
       accessorKey: "populationShare", header: "Population affected", sortUndefined: "last",
       cell: ({ row: { original: r } }) => r.populationShare === null ? "—" : (
@@ -82,14 +105,14 @@ function countryColumns(onSelect: (key: string) => void): ColumnDef<GeoRow, unkn
 function regionColumns(onSelect: (key: string) => void): ColumnDef<GeoRow, unknown>[] {
   return [
     { accessorKey: "name", header: "Region", cell: nameCell(onSelect) },
-    { accessorKey: "languages", header: "Languages in view", cell: (c) => <span className="num">{c.row.original.languages}</span> },
-    { accessorKey: "lowShare", header: "Low-resource share", sortUndefined: "last", cell: (c) => shareCell(c.row.original.lowShare) },
+    ...countColumns(),
   ];
 }
 
 const geoCsv: CsvColumn<GeoRow>[] = [
-  { key: "name", header: "Name" }, { key: "region", header: "Region" }, { key: "languages", header: "Languages in view" },
-  { key: "lowShare", header: "Low-resource share" }, { key: "populationShare", header: "Population affected share" },
+  { key: "name", header: "Name" }, { key: "region", header: "Region" }, { key: "languages", header: "Languages" },
+  { key: "measured", header: "Measured" }, { key: "low", header: "Low-resource (measured)" },
+  { key: "extremeLow", header: "Extreme-low (measured)" }, { key: "populationShare", header: "Population affected share" },
   { key: "censusYear", header: "Census year" }, { key: "censusPartial", header: "Census coverage below 80%" },
 ];
 
@@ -121,9 +144,14 @@ export function Overview({ bundle }: { bundle: Bundle }) {
       {/* The site title already names the page; the heading stays for screen readers and focus after navigation. */}
       <VisuallyHidden component="h1" tabIndex={-1}>Where language data for AI is scarce</VisuallyHidden>
       {/* The selection scopes every chart and table below, so it stays in view. */}
-      <Paper withBorder shadow="xs" p="sm" radius="md" pos="sticky" top={8} style={{ zIndex: 10 }}>
-        <FilterBar bundle={bundle} filters={filters} onChange={setFilters} placeOnly />
-      </Paper>
+      {/* The gradient below the card fades content out as it scrolls underneath. */}
+      <Box pos="sticky" top={0} pt={8} pb={20} mb={-12} style={{
+        zIndex: 10, background: "linear-gradient(to bottom, var(--mantine-color-body) 70%, transparent)",
+      }}>
+        <Paper withBorder shadow="sm" p="sm" radius="md">
+          <FilterBar bundle={bundle} filters={filters} onChange={setFilters} placeOnly />
+        </Paper>
+      </Box>
       {inView.length === 0 ? (
         <section className="panel">
           <EmptyState title={EMPTY_FILTERS.replace(".", "")}>
@@ -139,6 +167,7 @@ export function Overview({ bundle }: { bundle: Bundle }) {
           <Paper withBorder p="lg" radius="md"><ScatterChart languages={inView} /></Paper>
         </>
       )}
+      {singleCountry && <CensusPanel population={singleCountry.population} />}
       <section className="panel" aria-labelledby="tables-title">
         {filters.country ? (
           <>
@@ -171,9 +200,9 @@ export function Overview({ bundle }: { bundle: Bundle }) {
           </Tabs>
         )}
         <p className="small muted">
-          Low-resource shares count languages with a measured resource level ({Object.values(TIER_LABEL).slice(0, 4).join(", ").toLowerCase()}).
-          Population shares are national census figures (people whose census language is low-resource, out of everyone
-          with a stated language); they don’t change with the language filters.
+          Measured languages have both a web-text count and a speaker estimate; low-resource (under 2 billion words) and
+          extreme-low (under 5 million) are counted among them. Population shares are national census figures (people
+          whose census language is low-resource, out of everyone with a stated language).
         </p>
       </section>
     </>

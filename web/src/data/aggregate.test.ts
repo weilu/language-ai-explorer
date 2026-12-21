@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { summarise } from "./aggregate";
 import { toCsv } from "./csv";
 import { applyFilters, parseFilters, toParams } from "./filters";
 import type { Bundle, Language, Tier } from "./types";
@@ -12,19 +11,6 @@ function lang(key: string, tier: Tier, countries: string[] = [], family = "F"): 
     equate_ai_resources: null,
   };
 }
-
-describe("summarise", () => {
-  it("uses known-tier languages as the denominator, as the pipeline does", () => {
-    const s = summarise([lang("a", "low"), lang("b", "very_low"), lang("c", "high"), lang("d", "unknown")]);
-    expect([s.total, s.known, s.lowOrVeryLow, s.unknown, s.lowShare]).toEqual([4, 3, 2, 1, 2 / 3]);
-    expect(s.tierCounts).toEqual({ very_low: 1, low: 1, medium: 0, high: 1, unknown: 1 });
-  });
-
-  it("has no share when nothing is measured", () => {
-    expect(summarise([lang("d", "unknown")]).lowShare).toBeNull();
-    expect(summarise([]).lowShare).toBeNull();
-  });
-});
 
 describe("filters", () => {
   const bundle = {

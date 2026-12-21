@@ -42,6 +42,7 @@ export function search(items: SearchItem[], query: string): SearchItem[] {
     .map((r) => r.item);
 }
 
+// Countries and regions open as selections on the overview.
 export function hrefFor(item: SearchItem): string {
-  return `/${item.kind}/${item.key}`;
+  return item.kind === "language" ? `/language/${item.key}` : `/?${item.kind}=${item.key}`;
 }
