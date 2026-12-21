@@ -9,6 +9,7 @@ import json
 import tarfile
 import time
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -48,6 +49,29 @@ def _bundle(site: Path) -> tuple[bytes, int]:
         for p in files:
             tar.add(p, arcname=p.relative_to(site).as_posix())
     return buffer.getvalue(), len(files)
+
+
+# Allows for clock skew between this machine and Connect when matching a bundle to its upload.
+CLOCK_SKEW = timedelta(minutes=10)
+
+
+def _upload(session: requests.Session, api: str, guid: str, archive: bytes, *, timeout_s: float) -> str:
+    started = datetime.now(timezone.utc) - CLOCK_SKEW
+    try:
+        upload = session.post(f"{api}/content/{guid}/bundles", data=archive,
+                              headers={"Content-Type": "application/gzip"}, timeout=timeout_s)
+        upload.raise_for_status()
+        return str(upload.json()["id"])
+    except (requests.Timeout, requests.ConnectionError):
+        # The bundle can reach Connect while its response is lost on the way back;
+        # find it by its exact size among bundles created since the upload began.
+        bundles = session.get(f"{api}/content/{guid}/bundles", timeout=timeout_s)
+        bundles.raise_for_status()
+        matches = [b for b in bundles.json() if b.get("size") == len(archive)
+                   and datetime.fromisoformat(b["created_time"].replace("Z", "+00:00")) >= started]
+        if not matches:
+            raise PublishVerificationError("the upload's response was lost and Connect has no matching bundle") from None
+        return str(max(matches, key=lambda b: b["created_time"])["id"])
 
 
 def _activate(session: requests.Session, api: str, guid: str, bundle_id: str, *, timeout_s: float,
@@ -95,10 +119,7 @@ def publish(site: Path, *, server: str, content_guid: str, api_key: str | None, 
     with requests.Session() as session:
         # The key goes only in this header, never into logs or error messages.
         session.headers["Authorization"] = f"Key {api_key}"
-        upload = session.post(f"{api}/content/{content_guid}/bundles", data=archive,
-                              headers={"Content-Type": "application/gzip"}, timeout=timeout_s)
-        upload.raise_for_status()
-        bundle_id = str(upload.json()["id"])
+        bundle_id = _upload(session, api, content_guid, archive, timeout_s=timeout_s)
         _activate(session, api, content_guid, bundle_id, timeout_s=timeout_s, task_timeout_s=task_timeout_s,
                   poll_s=poll_s, sleep=sleep)
         response = session.get(f"{server.rstrip('/')}/content/{content_guid}/data/release.json", timeout=timeout_s)

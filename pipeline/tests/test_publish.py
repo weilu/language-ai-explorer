@@ -7,11 +7,12 @@ import tarfile
 import pandas as pd
 
 import pytest
+import requests
 import responses
 
 from lae_pipeline.cli import main
 from lae_pipeline.export import export_bundle
-from lae_pipeline.publish_posit import PublishRefused, PublishVerificationError, publish
+from lae_pipeline.publish_posit import PublishRefused, PublishVerificationError, _bundle, publish
 from lae_pipeline.publish_uc import write_tables
 from lae_pipeline.site import assemble_site
 
@@ -140,6 +141,33 @@ def test_task_lookup_failures_fall_back_to_the_active_bundle(site, tmp_path, mon
     responses.get(f"{API}/content/{GUID}", json={"bundle_id": "7"})
     responses.get(LIVE, json={"release_id": "test"})
     assert deploy(site, tmp_path, monkeypatch).bundle_id == "7"
+
+
+@responses.activate
+def test_a_lost_upload_response_recovers_the_bundle_by_size(site, tmp_path, monkeypatch):
+    # The bundle reaches Connect but its response is lost on the way back (seen on datanalytics-int).
+    copy = production_copy(site, tmp_path)
+    size = len(_bundle(copy)[0])
+    responses.post(f"{API}/content/{GUID}/bundles", body=requests.exceptions.ReadTimeout("lost"))
+    responses.get(f"{API}/content/{GUID}/bundles", json=[
+        {"id": "9", "size": size + 1, "created_time": "2999-01-01T00:00:00Z"},
+        {"id": "8", "size": size, "created_time": "2999-01-01T00:00:00Z"},
+        {"id": "5", "size": size, "created_time": "2000-01-01T00:00:00Z"},
+    ])
+    responses.post(f"{API}/content/{GUID}/deploy", json={"task_id": "t1"})
+    responses.get(f"{API}/tasks/t1", json={"finished": True, "code": 0, "error": ""})
+    responses.get(LIVE, json={"release_id": "test"})
+    monkeypatch.setattr("lae_pipeline.publish_posit.validate_bundle", lambda *a, **k: [])
+    result = publish(copy, server=SERVER, content_guid=GUID, api_key=SECRET, dry_run=False, sleep=lambda _: None)
+    assert result.bundle_id == "8"
+
+
+@responses.activate
+def test_a_lost_upload_without_a_matching_bundle_fails(site, tmp_path, monkeypatch):
+    responses.post(f"{API}/content/{GUID}/bundles", body=requests.exceptions.ReadTimeout("lost"))
+    responses.get(f"{API}/content/{GUID}/bundles", json=[])
+    with pytest.raises(PublishVerificationError, match="upload"):
+        deploy(site, tmp_path, monkeypatch)
 
 
 @responses.activate
