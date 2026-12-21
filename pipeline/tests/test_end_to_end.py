@@ -35,6 +35,12 @@ def test_languages_json_shape(bundle):
     assert languages["haus1257"]["unplotted_reason"] == "no_speaker_estimate"
 
 
+def test_languages_carry_their_macrolanguage(bundle):
+    languages = {lang["iso"]: lang for lang in load(bundle, "languages.json") if lang["iso"]}
+    assert languages["swh"]["macrolanguage"] == "swa"
+    assert languages["khm"]["macrolanguage"] is None
+
+
 def test_equate_published_with_attribution(bundle):
     languages = {lang["key"]: lang for lang in load(bundle, "languages.json")}
     assert isinstance(languages["cent1989"]["equate_ai_resources"], float)

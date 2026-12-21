@@ -6,7 +6,6 @@ import { FixtureBanner } from "./FixtureBanner";
 
 const NAV = [
   { to: "/", label: "Overview", end: true },
-  { to: "/countries", label: "Regions and countries", end: false },
   { to: "/languages", label: "Languages", end: false },
   { to: "/methodology", label: "Methodology", end: false },
 ];

@@ -9,6 +9,7 @@ export interface Language {
   key: string;
   name: string;
   iso: string | null;
+  macrolanguage: string | null;
   family: string;
   tier: Tier;
   words: number | null;
@@ -27,6 +28,7 @@ export interface Language {
 export type PopulationStatus =
   | "available"
   | "partial"
+  | "low_coverage"
   | "not_mutually_exclusive"
   | "combined_categories"
   | "not_person_count"

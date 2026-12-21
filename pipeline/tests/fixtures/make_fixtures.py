@@ -183,6 +183,9 @@ def slice_iso639(raw: Path, release: str = "2026-12-19") -> None:
     name = "iso-639-3.tab"
     _slice_csv(raw / "iso639" / release / name, FIXTURES_DIR / "iso639" / release / name,
                lambda r: r["Id"] in codes, delimiter="\t")
+    macro = "iso-639-3-macrolanguages.tab"
+    _slice_csv(raw / "iso639" / release / macro, FIXTURES_DIR / "iso639" / release / macro,
+               lambda r: r["I_Id"] in codes, delimiter="\t")
 
 
 JOSHI_COMMIT = "3de11b764f272a397028b31daf1900af84acac99"

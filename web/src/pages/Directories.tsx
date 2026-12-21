@@ -1,54 +1,11 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
-import { Link } from "react-router";
 
 import { DataTable } from "../components/DataTable";
 import { FilterBar } from "../components/FilterBar";
-import { EMPTY_FILTERS, languageCsv, languageColumns, shareCell } from "../components/columns";
+import { EMPTY_FILTERS, languageCsv, languageColumns } from "../components/columns";
 import { useUrlFilters } from "../components/useUrlFilters";
-import type { CsvColumn } from "../data/csv";
 import { applyFilters } from "../data/filters";
-import type { Bundle, Country, Region } from "../data/types";
-
-const countryColumns: ColumnDef<Country, unknown>[] = [
-  { accessorKey: "name", header: "Country", cell: (c) => <Link to={`/country/${c.row.original.key}`}>{c.row.original.name}</Link> },
-  { accessorKey: "region_name", header: "Region" },
-  { accessorKey: "languages_total", header: "Languages", cell: (c) => <span className="num">{c.row.original.languages_total}</span> },
-  { accessorKey: "low_share", header: "Low-resource share", sortUndefined: "last", cell: (c) => shareCell(c.row.original.low_share) },
-];
-const countryCsv: CsvColumn<Country>[] = [
-  { key: "name", header: "Country" }, { key: "key", header: "ISO3" }, { key: "region_name", header: "Region" },
-  { key: "languages_total", header: "Languages" }, { key: "low_share", header: "Low-resource share" },
-];
-const regionColumns: ColumnDef<Region, unknown>[] = [
-  { accessorKey: "name", header: "Region", cell: (c) => <Link to={`/region/${c.row.original.key}`}>{c.row.original.name}</Link> },
-  { accessorKey: "languages_total", header: "Languages", cell: (c) => <span className="num">{c.row.original.languages_total}</span> },
-  { accessorKey: "low_share", header: "Low-resource share", sortUndefined: "last", cell: (c) => shareCell(c.row.original.low_share) },
-];
-const regionCsv: CsvColumn<Region>[] = [
-  { key: "name", header: "Region" }, { key: "languages_total", header: "Languages" }, { key: "low_share", header: "Low-resource share" },
-];
-
-export function CountriesDirectory({ bundle }: { bundle: Bundle }) {
-  return (
-    <>
-      <section className="page-intro">
-        <h1 tabIndex={-1}>Regions and countries</h1>
-        <p>Language resource gaps by country and World Bank region. Regions count each language once.</p>
-      </section>
-      <section className="panel" aria-labelledby="regions-title">
-        <h2 id="regions-title">Regions</h2>
-        <DataTable label="Regions" rows={bundle.regions} columns={regionColumns} csvColumns={regionCsv} exportName="regions"
-          initialSort={[{ id: "name", desc: false }]} empty="No regions." />
-      </section>
-      <section className="panel" aria-labelledby="countries-title">
-        <h2 id="countries-title">Countries</h2>
-        <DataTable label="Countries" rows={bundle.countries.filter((c) => c.languages_total > 0)} columns={countryColumns}
-          csvColumns={countryCsv} exportName="countries" initialSort={[{ id: "name", desc: false }]} empty="No countries." />
-      </section>
-    </>
-  );
-}
+import type { Bundle } from "../data/types";
 
 export function LanguagesDirectory({ bundle }: { bundle: Bundle }) {
   const [filters, setFilters] = useUrlFilters();

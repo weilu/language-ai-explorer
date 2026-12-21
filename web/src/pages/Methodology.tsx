@@ -58,7 +58,7 @@ export function Methodology({ bundle }: { bundle: Bundle }) {
           Country shares come from the UN Demographic Yearbook’s census tables of population by language, using each
           country’s latest census. A share is shown only when the table counts each person once. Tables where people can
           report several languages, that group combinations of languages, that count households, or that cover only one
-          population group are excluded, and the country page says why. Census labels are matched to languages through a
+          population group are excluded, and selecting the country on the overview says why. Census labels are matched to languages through a
           reviewed list of spellings and then by name; labels that could mean several languages stay unmatched and lower
           the reported coverage. Below 80% coverage the share is marked “shown with caution”.
         </p>

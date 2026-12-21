@@ -19,7 +19,7 @@ describe("formatting", () => {
 
   it("explains every census status the pipeline can emit", () => {
     const statuses: PopulationStatus[] = [
-      "available", "partial", "not_mutually_exclusive", "combined_categories",
+      "available", "partial", "low_coverage", "not_mutually_exclusive", "combined_categories",
       "not_person_count", "subgroup_only", "inconsistent_counts",
     ];
     for (const status of statuses) expect(POPULATION_STATUS_TEXT[status]).toMatch(/\w{3,}/);

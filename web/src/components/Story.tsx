@@ -1,35 +1,12 @@
-import { Anchor, Box, Grid, Group, Paper, SimpleGrid, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Box, Group, SimpleGrid, Stack, Text } from "@mantine/core";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
-import { pickTransferExample, populationContrast } from "../data/story";
-import { TIER_LABEL, formatApprox } from "../data/format";
-import type { Language, Tier } from "../data/types";
-import { ScatterChart } from "./ScatterChart";
+import { pickTransferExample } from "../data/story";
+import { TIER_LABEL } from "../data/format";
+import type { Tier } from "../data/types";
 
 const BYOL_URL = "https://arxiv.org/abs/2601.10804";
-
-// Text beside a visual; `flip` puts the text on the right. On small screens
-// the text always comes first.
-export function StoryRow({ id, title, text, flip = false, children }: {
-  id: string; title: string; text: ReactNode; flip?: boolean; children: ReactNode;
-}) {
-  return (
-    <section aria-labelledby={id}>
-      <Grid gap="xl" align="center">
-        <Grid.Col span={{ base: 12, md: 5 }} order={{ base: 1, md: flip ? 2 : 1 }}>
-          <Stack gap="sm">
-            <Title order={2} id={id}>{title}</Title>
-            {text}
-          </Stack>
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 7 }} order={{ base: 2, md: flip ? 1 : 2 }}>
-          <Paper withBorder p="lg" radius="md">{children}</Paper>
-        </Grid.Col>
-      </Grid>
-    </section>
-  );
-}
 
 export function WhyItMatters({ example, transfer }: { example: ReactNode; transfer: TransferExample }) {
   return (
@@ -97,25 +74,5 @@ export function LevelKey() {
         ))}
       </SimpleGrid>
     </Stack>
-  );
-}
-
-export function SpeakersRow({ languages }: { languages: Language[] }) {
-  const pair = populationContrast(languages);
-  return (
-    <StoryRow id="speakers-title" title="Speakers don’t guarantee data" flip text={
-      <Text>
-        A large population doesn’t mean a language has digital text.
-        {pair && (
-          <>
-            {" "}{pair.scarce.name} has about {formatApprox(pair.scarce.speakers!)} speakers and{" "}
-            {formatApprox(pair.scarce.words!)} words of web text; {pair.rich.name}, with about{" "}
-            {formatApprox(pair.rich.speakers!)} speakers, has {formatApprox(pair.rich.words!)}.
-          </>
-        )}
-      </Text>
-    }>
-      <ScatterChart languages={languages} />
-    </StoryRow>
   );
 }

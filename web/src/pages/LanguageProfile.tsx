@@ -162,7 +162,7 @@ export function LanguageProfile({ bundle }: { bundle: Bundle }) {
         <div className="figure">
           <div className="figure__value num">{countries.length}</div>
           <div className="figure__label">Countries where it’s spoken</div>
-          <p className="figure__note">{countries.map((c, i) => <span key={c.key}>{i > 0 && ", "}<Link to={`/country/${c.key}`}>{c.name}</Link></span>)}</p>
+          <p className="figure__note">{countries.map((c, i) => <span key={c.key}>{i > 0 && ", "}<Link to={`/?country=${c.key}`}>{c.name}</Link></span>)}</p>
         </div>
       </section>
       <section className="panel" aria-labelledby="capability-title">
