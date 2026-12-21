@@ -1,15 +1,13 @@
-import { Anchor, Grid, Paper, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Box, Grid, Group, Paper, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 
-import { concentration, populationContrast } from "../data/story";
-import { formatApprox, formatShare } from "../data/format";
-import type { Language } from "../data/types";
-import { LevelBars } from "./LevelBars";
+import { populationContrast } from "../data/story";
+import { TIER_LABEL, formatApprox } from "../data/format";
+import type { Language, Tier } from "../data/types";
 import { ScatterChart } from "./ScatterChart";
 
 const BYOL_URL = "https://arxiv.org/abs/2601.10804";
-
-const counted = (n: number, noun: string) => `${n.toLocaleString("en")} ${noun}${n === 1 ? "" : "s"}`;
 
 // Text beside a visual; `flip` puts the text on the right. On small screens
 // the text always comes first.
@@ -37,16 +35,51 @@ export function WhyItMatters({ example }: { example: ReactNode }) {
   return (
     <>
       <Text>
-        More than 7,000 languages are spoken worldwide, but the text AI systems learn from is concentrated in very
-        few: about 90% of Common Crawl, the largest open web archive used to train language models, is in twenty
-        languages. Models trained on it work less well in other languages, cost more to use in them, and can distort
-        meaning, which limits access to AI-enabled services in education, health, justice and the economy.
+        More than <strong>7,000 languages</strong> are spoken worldwide, but fewer than <strong>100</strong> have enough
+        digital text to meaningfully shape how today’s AI models are trained. About <strong>90%</strong> of Common Crawl,
+        the largest open web archive used to train them, comes from just <strong>20 languages</strong>.
       </Text>
-      {example && <Text>{example}</Text>}
+      <Text>
+        Where most people live and work in local languages, this puts the benefits of AI behind a{" "}
+        <strong>language barrier</strong>: models trained mostly on English perform worse in other languages, cost more
+        to use in them, and can distort meaning, in services from education and health to justice.
+        {example && <> {example}</>}
+      </Text>
+      <Text>
+        More text alone won’t close the gap. How much effort a language needs to approach English-level performance
+        also depends on its <strong>linguistic features</strong>, its <strong>writing system</strong>, and how much it
+        can <strong>gain from related languages</strong>. Each <Anchor component={Link} to="/languages" underline="always">language
+        page</Anchor> lists related languages worth investigating as a starting point.
+      </Text>
       <Text size="sm" c="dimmed">
         Source: <Anchor href={BYOL_URL} size="sm" underline="always">Zamir et al., 2026</Anchor> (BYOL), citing Ethnologue and Common Crawl statistics.
       </Text>
     </>
+  );
+}
+
+const LEVEL_KEY: { tier: Tier; range: string; meaning: string }[] = [
+  { tier: "very_low", range: "up to 5 million words", meaning: "negligible digital presence" },
+  { tier: "low", range: "up to 2 billion", meaning: "limited but usable text" },
+  { tier: "medium", range: "up to 100 billion", meaning: "substantial text" },
+  { tier: "high", range: "over 100 billion", meaning: "abundant web-scale text" },
+];
+
+// BYOL's four levels, worded after its section 2.1.1; also the colour key for the charts.
+export function LevelKey() {
+  return (
+    <Stack gap={6}>
+      <Text size="sm">BYOL groups languages into four levels by how much web text they have:</Text>
+      <SimpleGrid component="ul" aria-label="Resource levels" cols={{ base: 1, sm: 2, md: 4 }} spacing="sm" m={0} p={0}
+        style={{ listStyle: "none" }}>
+        {LEVEL_KEY.map((k) => (
+          <Group component="li" key={k.tier} gap={8} wrap="nowrap" align="flex-start">
+            <Box w={12} h={12} mt={5} bg={`var(--tier-${k.tier})`} style={{ borderRadius: 2, flex: "none" }} aria-hidden="true" />
+            <Text size="sm"><strong>{TIER_LABEL[k.tier]}</strong> {k.range}: {k.meaning}</Text>
+          </Group>
+        ))}
+      </SimpleGrid>
+    </Stack>
   );
 }
 
@@ -66,26 +99,6 @@ export function SpeakersRow({ languages }: { languages: Language[] }) {
       </Text>
     }>
       <ScatterChart languages={languages} />
-    </StoryRow>
-  );
-}
-
-export function ConcentrationRow({ languages }: { languages: Language[] }) {
-  const c = concentration(languages);
-  return (
-    <StoryRow id="concentration-title" title="Most languages, few speakers" text={
-      <Text>
-        {c ? (
-          <>
-            {counted(c.wellResourced, "medium- or high-resource language")} {c.wellResourced === 1 ? "accounts" : "account"} for{" "}
-            {formatShare(c.wellResourcedShare)} of speaker estimates; {counted(c.veryLow, "extreme-low-resource language")}{" "}
-            {c.veryLow === 1 ? "accounts" : "account"} for {formatShare(c.veryLowShare)}.
-          </>
-        ) : "No measured languages in this selection."}{" "}
-        Speaker estimates count people once per language they speak.
-      </Text>
-    }>
-      <LevelBars languages={languages} />
     </StoryRow>
   );
 }

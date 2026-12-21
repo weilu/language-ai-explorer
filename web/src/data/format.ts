@@ -19,7 +19,7 @@ export const TIERS: Tier[] = ["very_low", "low", "medium", "high", "unknown"];
 export const TIER_LABEL: Record<Tier, string> = {
   very_low: "Extreme-low",
   low: "Low",
-  medium: "Medium",
+  medium: "Mid",
   high: "High",
   unknown: "No measurement",
 };

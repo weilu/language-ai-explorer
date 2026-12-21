@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { concentration, populationContrast } from "./story";
+import { populationContrast } from "./story";
 import type { Language, Tier } from "./types";
 
 function lang(name: string, tier: Tier, speakers: number, words: number): Language {
@@ -28,16 +28,5 @@ describe("populationContrast", () => {
   it("has no contrast without a comparable pair", () => {
     expect(populationContrast([lang("Wu", "very_low", 83e6, 3e6), lang("Big", "high", 9e8, 1e12)])).toBeNull();
     expect(populationContrast([lang("Estonian", "medium", 1e6, 6e9)])).toBeNull();
-  });
-});
-
-describe("concentration", () => {
-  it("compares medium and high languages with very low ones by speaker share", () => {
-    const c = concentration([lang("a", "very_low", 10, 1), lang("b", "very_low", 10, 1), lang("c", "high", 80, 1e12)]);
-    expect(c).toEqual({ wellResourced: 1, wellResourcedShare: 0.8, veryLow: 2, veryLowShare: 0.2 });
-  });
-
-  it("is empty when nothing is measured", () => {
-    expect(concentration([])).toBeNull();
   });
 });

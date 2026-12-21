@@ -1,26 +1,34 @@
 import { readFileSync } from "node:fs";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { fixtureData, inRegion, pick } from "./helpers";
+import { fixtureData, inRegion, living, pick } from "./helpers";
 
-const figure = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 
-test("the funnel narrows from all languages to extreme-low-resource ones", async ({ page, request }) => {
+test("the flow splits languages by measurement, then level, then speaker estimates", async ({ page, request }) => {
   const { languages } = await fixtureData(request);
   const measured = languages.filter((l) => l.plottable);
   const speakers = (ls: typeof languages) => ls.reduce((t, l) => t + (l.speakers ?? 0), 0);
-  const low = measured.filter((l) => l.tier === "very_low" || l.tier === "low");
-  const veryLow = measured.filter((l) => l.tier === "very_low");
+  const extreme = measured.filter((l) => l.tier === "very_low");
   const pct = (part: number, whole: number) => `${Math.round((100 * part) / whole)}%`;
   await page.goto("#/");
-  await expect(figure(page, "Living languages")).toContainText(String(languages.length));
-  await expect(figure(page, "Measured")).toContainText(String(measured.length));
-  await expect(figure(page, "Measured")).toContainText(pct(measured.length, languages.length));
-  await expect(figure(page, "Low-resource")).toContainText(String(low.length));
-  await expect(figure(page, "Low-resource")).toContainText(`${pct(speakers(low), speakers(measured))} of speaker estimates`);
-  await expect(figure(page, "Extreme-low-resource")).toContainText(String(veryLow.length));
-  await expect(figure(page, "Extreme-low-resource")).toContainText(`${pct(speakers(veryLow), speakers(measured))} of speaker estimates`);
+  const table = page.getByRole("table", { name: "Languages by measurement and level" });
+  const row = (name: string) => table.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
+  await expect(row("Living languages")).toContainText(String(languages.length));
+  await expect(row("Measured")).toContainText(`${measured.length} (${pct(measured.length, languages.length)})`);
+  await expect(row("Not measured")).toContainText(String(languages.length - measured.length));
+  await expect(row("Extreme-low")).toContainText(String(extreme.length));
+  await expect(row("Extreme-low")).toContainText(pct(speakers(extreme), speakers(measured)));
+});
+
+test("the opening states the problem with its key numbers and points to related languages", async ({ page }) => {
+  await page.goto("#/");
+  const intro = page.getByRole("region", { name: "Why this matters" });
+  await expect(intro).toContainText("20 languages");
+  await expect(intro.locator("strong").first()).toBeVisible();
+  await expect(intro).toContainText("related languages");
+  const key = page.getByRole("list", { name: "Resource levels" });
+  await expect(key.getByRole("listitem")).toHaveText([/^Extreme-low/, /^Low/, /^Mid/, /^High/]);
 });
 
 test("the opening example follows the selection", async ({ page }) => {
@@ -53,12 +61,12 @@ test("a region filter updates figures, chart and table together and survives rel
   await page.goto("#/");
   await pick(page, "Region", "Sub-Saharan Africa");
   await expect(page).toHaveURL(/region=SSF/);
-  await expect(figure(page, "Living languages")).toContainText(String(ssf.length));
+  await expect(living(page)).toContainText(String(ssf.length));
   await expect(page.getByTestId("chart-count")).toHaveText(`${ssf.filter((l) => l.plottable).length} of ${ssf.length} languages plotted`);
   await page.getByRole("tab", { name: "Languages" }).click();
   await expect(page.getByRole("table", { name: "Languages", exact: true }).getByRole("row")).toHaveCount(ssf.length + 1);
   await page.reload();
-  await expect(figure(page, "Living languages")).toContainText(String(ssf.length));
+  await expect(living(page)).toContainText(String(ssf.length));
 });
 
 test("filters that match nothing show an empty state with a way back", async ({ page, request }) => {
@@ -68,7 +76,7 @@ test("filters that match nothing show an empty state with a way back", async ({ 
   await expect(page.getByText("No languages match these filters").first()).toBeVisible();
   await expect(page.getByText("NaN")).toHaveCount(0);
   await page.getByRole("button", { name: "Clear filters" }).first().click();
-  await expect(figure(page, "Living languages")).toContainText(String(languages.length));
+  await expect(living(page)).toContainText(String(languages.length));
 });
 
 test("languages that can't be plotted are listed with the reason", async ({ page }) => {
@@ -180,7 +188,7 @@ test("the overview filters by place only", async ({ page, request }) => {
   await page.goto("#/?tier=low");
   const filters = page.getByRole("form", { name: "Filters" });
   await expect(filters.getByRole("combobox")).toHaveCount(2);
-  await expect(figure(page, "Living languages")).toContainText(String(languages.length));
+  await expect(living(page)).toContainText(String(languages.length));
   await pick(page, "Country", "Cambodia", "Camb");
   await expect(page).toHaveURL(/country=KHM/);
   await page.getByRole("button", { name: "Clear filters" }).click();
@@ -190,11 +198,4 @@ test("the overview filters by place only", async ({ page, request }) => {
 test("the filter bar is the only filter for the tables", async ({ page }) => {
   await page.goto("#/languages");
   await expect(page.getByRole("searchbox")).toHaveCount(0);
-});
-
-test("languages and speaker estimates are compared by resource level", async ({ page }) => {
-  await page.goto("#/");
-  const panel = page.getByRole("region", { name: "Most languages, few speakers" });
-  await expect(panel.getByRole("table", { name: "Languages and speaker estimates by resource level" })).toContainText("Extreme-low");
-  await expect(panel).toContainText("of speaker estimates");
 });

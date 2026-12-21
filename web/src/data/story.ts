@@ -16,15 +16,3 @@ export function populationContrast(languages: Language[]): { scarce: Language; r
     .sort((a, b) => a.speakers! - b.speakers!)[0];
   return rich ? { scarce, rich } : null;
 }
-
-export interface Concentration { wellResourced: number; wellResourcedShare: number; veryLow: number; veryLowShare: number }
-
-export function concentration(languages: Language[]): Concentration | null {
-  const measured = languages.filter(isMeasured);
-  const total = measured.reduce((t, l) => t + l.speakers!, 0);
-  if (!total) return null;
-  const rich = measured.filter(wellResourced);
-  const veryLow = measured.filter((l) => l.tier === "very_low");
-  const share = (ls: Language[]) => ls.reduce((t, l) => t + l.speakers!, 0) / total;
-  return { wellResourced: rich.length, wellResourcedShare: share(rich), veryLow: veryLow.length, veryLowShare: share(veryLow) };
-}

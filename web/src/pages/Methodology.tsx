@@ -32,7 +32,7 @@ export function Methodology({ bundle }: { bundle: Bundle }) {
         <h2 id="m-tiers">Resource levels</h2>
         <p>
           Each language’s level follows the BYOL thresholds applied to FineWeb2 word counts: extreme-low up to 5 million
-          words, low up to 2 billion, medium up to 100 billion, and high above that. English comes from BYOL, because
+          words, low up to 2 billion, mid up to 100 billion, and high above that. English comes from BYOL, because
           FineWeb2 excludes it. “No measurement” means FineWeb2 has no data for the language; it is never treated as very
           low. Low-resource shares use measured languages as the denominator.
         </p>

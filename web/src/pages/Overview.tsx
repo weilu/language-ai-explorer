@@ -6,9 +6,9 @@ import { Link } from "react-router";
 import { DataTable } from "../components/DataTable";
 import { EmptyState } from "../components/EmptyState";
 import { FilterBar } from "../components/FilterBar";
-import { Funnel } from "../components/Funnel";
+import { Flow } from "../components/Flow";
 import { EMPTY_FILTERS, languageCsv, languageColumns, shareCell } from "../components/columns";
-import { ConcentrationRow, SpeakersRow, WhyItMatters } from "../components/Story";
+import { LevelKey, SpeakersRow, WhyItMatters } from "../components/Story";
 import { useUrlFilters } from "../components/useUrlFilters";
 import { summarise } from "../data/aggregate";
 import type { CsvColumn } from "../data/csv";
@@ -90,16 +90,20 @@ export function Overview({ bundle }: { bundle: Bundle }) {
   const [tab, setTab] = useState<Tab>("regions");
 
   const inView = useMemo(() => applyFilters(bundle, filters), [bundle, filters]);
-  const summary = summarise(inView);
   const { countries, regions } = useMemo(() => geoRows(bundle, inView), [bundle, inView]);
   const singleCountry = filters.country ? bundle.countries.find((c) => c.key === filters.country) : undefined;
   const census = singleCountry?.population;
   // BYOL's Malawi example only fits views that include Malawi; a country with a
   // usable census gets its own figure instead.
   const example = singleCountry
-    ? hasCensusShare(census) && `In ${singleCountry.name}, ${formatShare(census.share_low_or_very_low)} of people with a stated language in the ${census.census_year} census reported a low-resource language.`
-    : (!filters.region || filters.region === "SSF")
-      && "In Malawi, English is an official language, but fewer than 4% of people speak it; daily life runs on Chichewa and other local languages.";
+    ? hasCensusShare(census) && (
+      <>In {singleCountry.name}, <strong>{formatShare(census.share_low_or_very_low)}</strong> of people with a stated language in
+        the {census.census_year} census reported a low- or extreme-low-resource language.</>
+    )
+    : (!filters.region || filters.region === "SSF") && (
+      <>In Malawi, English is an official language, yet <strong>fewer than 4%</strong> of people speak it; everyday life runs on
+        Chichewa.</>
+    );
 
   return (
     <>
@@ -113,12 +117,11 @@ export function Overview({ bundle }: { bundle: Bundle }) {
         </section>
       ) : (
         <>
-          <Stack component="section" aria-label="Why this matters" gap="lg">
-            <Stack gap="sm" maw="75ch"><WhyItMatters example={example} /></Stack>
-            <Paper withBorder p="lg" radius="md"><Funnel summary={summary} population={singleCountry?.population} /></Paper>
-          </Stack>
+          <Stack component="section" aria-label="Why this matters" gap="sm"><WhyItMatters example={example} /></Stack>
+          <Paper component="section" aria-label="Languages by measurement and level" withBorder p="lg" radius="md">
+            <Stack gap="lg"><LevelKey /><Flow languages={inView} /></Stack>
+          </Paper>
           <SpeakersRow languages={inView} />
-          <ConcentrationRow languages={inView} />
         </>
       )}
       <section className="panel" aria-labelledby="tables-title">

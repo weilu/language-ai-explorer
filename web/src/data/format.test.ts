@@ -14,7 +14,7 @@ describe("formatting", () => {
 
   it("has a label for every tier, and unknown never reads as extreme-low", () => {
     const tiers: Tier[] = ["very_low", "low", "medium", "high", "unknown"];
-    expect(tiers.map((t) => TIER_LABEL[t])).toEqual(["Extreme-low", "Low", "Medium", "High", "No measurement"]);
+    expect(tiers.map((t) => TIER_LABEL[t])).toEqual(["Extreme-low", "Low", "Mid", "High", "No measurement"]);
   });
 
   it("explains every census status the pipeline can emit", () => {

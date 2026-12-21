@@ -1,11 +1,10 @@
-import { Paper } from "@mantine/core";
+import { Paper, Stack } from "@mantine/core";
 import { Link, useParams } from "react-router";
 
 import { DataTable } from "../components/DataTable";
-import { Funnel } from "../components/Funnel";
-import { ConcentrationRow, SpeakersRow } from "../components/Story";
+import { Flow } from "../components/Flow";
+import { LevelKey, SpeakersRow } from "../components/Story";
 import { EMPTY_FILTERS, languageCsv, languageColumns } from "../components/columns";
-import { summarise } from "../data/aggregate";
 import { POPULATION_STATUS_TEXT, formatShare } from "../data/format";
 import { hasCensusShare } from "../data/population";
 import type { Bundle, Language, Population } from "../data/types";
@@ -49,7 +48,6 @@ function CensusPanel({ population }: { population: Population | null }) {
 function GeographyPage({ title, subtitle, languages, population }: {
   title: string; subtitle: string; languages: Language[]; population?: Population | null;
 }) {
-  const summary = summarise(languages);
   return (
     <>
       <nav aria-label="Breadcrumb" className="small"><Link to="/countries">Regions and countries</Link></nav>
@@ -57,13 +55,13 @@ function GeographyPage({ title, subtitle, languages, population }: {
         <h1 tabIndex={-1}>{title}</h1>
         <p>{subtitle}</p>
       </section>
-      {/* The census panel below gives the population figure in full. */}
-      <Paper withBorder p="lg" radius="md"><Funnel summary={summary} /></Paper>
+      <Paper component="section" aria-label="Languages by measurement and level" withBorder p="lg" radius="md">
+        <Stack gap="lg"><LevelKey /><Flow languages={languages} /></Stack>
+      </Paper>
       {population !== undefined && <CensusPanel population={population} />}
       {languages.length > 0 && (
         <>
           <SpeakersRow languages={languages} />
-          <ConcentrationRow languages={languages} />
         </>
       )}
       <section className="panel" aria-labelledby="langs-title">

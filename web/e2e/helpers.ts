@@ -24,3 +24,9 @@ export async function pick(scope: Page | Locator, label: string, option: string,
   if (typed !== undefined) await input.fill(typed);
   await page.getByRole("option", { name: option, exact: true }).click();
 }
+
+// The flow chart's accessible table carries its counts.
+export function living(page: Page): Locator {
+  return page.getByRole("table", { name: "Languages by measurement and level" }).getByRole("row")
+    .filter({ has: page.getByRole("rowheader", { name: "Living languages", exact: true }) });
+}
