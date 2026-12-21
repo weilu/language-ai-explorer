@@ -117,9 +117,9 @@ def _load_array(dist_data: Path, rel: str, errors: list[str]) -> list:
 def validate_bundle(dist_data: Path, *, expect_mode: str | None = None, floors: Floors | None = None) -> list[str]:
     """floors apply only when the bundle's own manifest says it is a production bundle."""
     errors: list[str] = []
-    manifest = _load(dist_data / "manifest.json", errors, "manifest.json", dist_data)
+    manifest = _load(dist_data / "release.json", errors, "release.json", dist_data)
     if manifest is UNREADABLE or not isinstance(manifest, dict):
-        return errors or ["manifest.json must be a JSON object"]
+        return errors or ["release.json must be a JSON object"]
     errors += _manifest_errors(manifest, expect_mode)
     if errors:
         return errors
@@ -140,7 +140,7 @@ def validate_bundle(dist_data: Path, *, expect_mode: str | None = None, floors: 
                     errors.append(f"checksum mismatch for {rel}")
             except OSError as exc:
                 errors.append(f"{rel} unreadable: {exc}")
-    on_disk = {str(p.relative_to(dist_data)) for p in dist_data.rglob("*") if p.is_file()} - {"manifest.json"}
+    on_disk = {str(p.relative_to(dist_data)) for p in dist_data.rglob("*") if p.is_file()} - {"release.json"}
     errors += [f"{rel} present but not listed in manifest" for rel in sorted(on_disk - set(listed))]
     errors += [f"{rel} missing or not a file" for rel in CORE_FILES if not (dist_data / rel).is_file()]
     arrays = {rel: _load_array(dist_data, rel, errors) for rel in JSON_ARRAYS if (dist_data / rel).exists()}

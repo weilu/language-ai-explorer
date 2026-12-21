@@ -36,7 +36,7 @@ uv run lae all           # all four steps
 ### What the bundle contains
 
 `dist/data/` holds:
-- `manifest.json`: release, mode, schema version, sources and per-file sha256
+- `release.json`: release, mode, schema version, sources and per-file sha256
 - `languages.json`: one row per in-scope language
 - `countries.json`, including the census indicator where usable
 - `regions.json`, `sources.json` and `qa-summary.json`

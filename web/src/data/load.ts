@@ -19,7 +19,7 @@ export async function getJson<T>(path: string): Promise<T> {
 
 export async function loadBundle(): Promise<Bundle> {
   const [manifest, languages, countries, regions, sources, qa] = await Promise.all([
-    getJson<Manifest>("manifest.json"),
+    getJson<Manifest>("release.json"),
     getJson<Language[]>("languages.json"),
     getJson<Country[]>("countries.json"),
     getJson<Region[]>("regions.json"),

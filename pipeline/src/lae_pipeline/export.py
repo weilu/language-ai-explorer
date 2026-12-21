@@ -190,7 +190,7 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
     files = {str(p.relative_to(out)): sha256(p)
              for p in sorted(out.rglob("*")) if p.is_file()}
     built_at = datetime.now(timezone.utc).isoformat()
-    _write_json(out / "manifest.json", {
+    _write_json(out / "release.json", {
         "release_id": build.release_id, "built_at": built_at, "mode": cfg.mode,
         "schema_version": SCHEMA_VERSION, "withheld": withheld, "default_missing_reason": DEFAULT_MISSING,
         "sources": sources,

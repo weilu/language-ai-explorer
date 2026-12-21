@@ -25,8 +25,15 @@ def web_dist(tmp_path):
 def test_site_assembled_from_web_build_and_bundle(web_dist, dist_data, tmp_path):
     site = assemble_site(web_dist, dist_data, tmp_path / "site")
     assert (site / "index.html").exists() and (site / "assets" / "app.js").exists()
-    assert json.loads((site / "data" / "manifest.json").read_text())["release_id"] == "test"
+    assert json.loads((site / "data" / "release.json").read_text())["release_id"] == "test"
     assert (site / "NOTICE.md").read_text() == (dist_data / "NOTICE.md").read_text()
+
+
+def test_site_has_no_file_connect_would_drop(web_dist, dist_data, tmp_path):
+    # rsconnect leaves every manifest.json out of a bundle, at any depth (it is
+    # Connect's own deployment manifest), so a data file by that name never arrives.
+    site = assemble_site(web_dist, dist_data, tmp_path / "site")
+    assert not [p for p in site.rglob("manifest.json")]
 
 
 def test_site_accepts_prebuilt_archive(web_dist, dist_data, tmp_path):
@@ -87,8 +94,8 @@ def test_web_build_must_have_index(dist_data, tmp_path):
 
 def test_production_floors_apply(web_dist, dist_data, tmp_path):
     copy = _copy(dist_data, tmp_path)
-    manifest = json.loads((copy / "manifest.json").read_text())
+    manifest = json.loads((copy / "release.json").read_text())
     manifest["mode"] = "production"
-    (copy / "manifest.json").write_text(json.dumps(manifest))
+    (copy / "release.json").write_text(json.dumps(manifest))
     with pytest.raises(InvalidBundleError, match="expected at least"):
         assemble_site(web_dist, copy, tmp_path / "site")

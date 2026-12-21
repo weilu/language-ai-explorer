@@ -77,9 +77,9 @@ def site(fixture_config, built_release, tmp_path_factory):
 def production_copy(site, tmp_path):
     copy = tmp_path / "site"
     shutil.copytree(site, copy)
-    manifest = json.loads((copy / "data" / "manifest.json").read_text())
+    manifest = json.loads((copy / "data" / "release.json").read_text())
     manifest["mode"] = "production"
-    (copy / "data" / "manifest.json").write_text(json.dumps(manifest))
+    (copy / "data" / "release.json").write_text(json.dumps(manifest))
     return copy
 
 
@@ -105,7 +105,7 @@ def test_deploy_verifies_live_release(site, tmp_path, monkeypatch):
     def runner(cmd, env, check):
         calls.append((cmd, env))
 
-    responses.get(f"{SERVER}/content/{GUID}/data/manifest.json", json={"release_id": "older"})
+    responses.get(f"{SERVER}/content/{GUID}/data/release.json", json={"release_id": "older"})
     with pytest.raises(PublishVerificationError, match="older"):
         publish(production_copy(site, tmp_path), server=SERVER, content_guid=GUID, api_key=SECRET,
                 dry_run=False, runner=runner)
@@ -116,7 +116,7 @@ def test_deploy_verifies_live_release(site, tmp_path, monkeypatch):
 @responses.activate
 def test_deploy_success(site, tmp_path, monkeypatch):
     monkeypatch.setattr("lae_pipeline.publish_posit.validate_bundle", lambda *a, **k: [])
-    responses.get(f"{SERVER}/content/{GUID}/data/manifest.json", json={"release_id": "test"})
+    responses.get(f"{SERVER}/content/{GUID}/data/release.json", json={"release_id": "test"})
     result = publish(production_copy(site, tmp_path), server=SERVER, content_guid=GUID, api_key=SECRET,
                      dry_run=False, runner=lambda cmd, env, check: None)
     assert (result.deployed, result.live_release) == (True, "test")
