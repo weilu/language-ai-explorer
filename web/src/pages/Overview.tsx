@@ -9,6 +9,7 @@ import { FilterBar } from "../components/FilterBar";
 import { Flow } from "../components/Flow";
 import { EMPTY_FILTERS, languageCsv, languageColumns, shareCell } from "../components/columns";
 import { LevelKey, SpeakersRow, WhyItMatters } from "../components/Story";
+import { useTransferExample } from "../components/useTransferExample";
 import { useUrlFilters } from "../components/useUrlFilters";
 import { summarise } from "../data/aggregate";
 import type { CsvColumn } from "../data/csv";
@@ -93,6 +94,7 @@ export function Overview({ bundle }: { bundle: Bundle }) {
   const { countries, regions } = useMemo(() => geoRows(bundle, inView), [bundle, inView]);
   const singleCountry = filters.country ? bundle.countries.find((c) => c.key === filters.country) : undefined;
   const census = singleCountry?.population;
+  const transfer = useTransferExample(bundle, inView);
   // BYOL's Malawi example only fits views that include Malawi; a country with a
   // usable census gets its own figure instead.
   const example = singleCountry
@@ -117,7 +119,7 @@ export function Overview({ bundle }: { bundle: Bundle }) {
         </section>
       ) : (
         <>
-          <Stack component="section" aria-label="Why this matters" gap="sm"><WhyItMatters example={example} /></Stack>
+          <Stack component="section" aria-label="Why this matters" gap="sm"><WhyItMatters example={example} transfer={transfer} /></Stack>
           <Paper component="section" aria-label="Languages by measurement and level" withBorder p="lg" radius="md">
             <Stack gap="lg"><LevelKey /><Flow languages={inView} /></Stack>
           </Paper>

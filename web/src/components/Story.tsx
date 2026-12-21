@@ -2,7 +2,7 @@ import { Anchor, Box, Grid, Group, Paper, SimpleGrid, Stack, Text, Title } from 
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
-import { populationContrast } from "../data/story";
+import { pickTransferExample, populationContrast } from "../data/story";
 import { TIER_LABEL, formatApprox } from "../data/format";
 import type { Language, Tier } from "../data/types";
 import { ScatterChart } from "./ScatterChart";
@@ -31,7 +31,7 @@ export function StoryRow({ id, title, text, flip = false, children }: {
   );
 }
 
-export function WhyItMatters({ example }: { example: ReactNode }) {
+export function WhyItMatters({ example, transfer }: { example: ReactNode; transfer: TransferExample }) {
   return (
     <>
       <Text>
@@ -48,12 +48,29 @@ export function WhyItMatters({ example }: { example: ReactNode }) {
       <Text>
         More text alone won’t close the gap. How much effort a language needs to approach English-level performance
         also depends on its <strong>linguistic features</strong>, its <strong>writing system</strong>, and how much it
-        can <strong>gain from related languages</strong>. Each <Anchor component={Link} to="/languages" underline="always">language
-        page</Anchor> lists related languages worth investigating as a starting point.
+        can <strong>gain from related languages</strong>. <span data-testid="transfer-example"><TransferSentence example={transfer} /></span>
       </Text>
       <Text size="sm" c="dimmed">
         Source: <Anchor href={BYOL_URL} size="sm" underline="always">Zamir et al., 2026</Anchor> (BYOL), citing Ethnologue and Common Crawl statistics.
       </Text>
+    </>
+  );
+}
+
+type TransferExample = ReturnType<typeof pickTransferExample>;
+const LEVEL_NOUN: Record<Tier, string> = {
+  very_low: "an extreme-low-resource", low: "a low-resource", medium: "a mid-resource", high: "a high-resource", unknown: "an unmeasured",
+};
+
+function TransferSentence({ example }: { example: TransferExample }) {
+  if (!example) return <>Language pages list related languages worth investigating as a starting point.</>;
+  const { language, relative } = example;
+  const page = <Anchor component={Link} to={`/language/${language.key}`} underline="always">{language.name}</Anchor>;
+  if (!relative) return <>For example, the page for {page} lists related languages worth investigating as a starting point.</>;
+  return (
+    <>
+      For example, {page}, {LEVEL_NOUN[language.tier]} language, is closely related to{" "}
+      <strong>{relative.name}</strong>, {LEVEL_NOUN[relative.tier]} one; its page lists related languages worth investigating.
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { populationContrast } from "./story";
+import { pickTransferExample, populationContrast } from "./story";
 import type { Language, Tier } from "./types";
 
 function lang(name: string, tier: Tier, speakers: number, words: number): Language {
@@ -28,5 +28,28 @@ describe("populationContrast", () => {
   it("has no contrast without a comparable pair", () => {
     expect(populationContrast([lang("Wu", "very_low", 83e6, 3e6), lang("Big", "high", 9e8, 1e12)])).toBeNull();
     expect(populationContrast([lang("Estonian", "medium", 1e6, 6e9)])).toBeNull();
+  });
+});
+
+describe("pickTransferExample", () => {
+  const wu = lang("Wu", "very_low", 83e6, 3e6);
+  const odia = lang("Odia", "low", 35e6, 1e8);
+  const tiers = { Wu: "very_low", Odia: "low", Mandarin: "high", Bengali: "medium", Jin: "very_low" } as const;
+  const relative = (key: string) => ({ key, name: key, shared_ancestor: "x", depth: 3 });
+
+  it("takes the first candidate with a better-resourced relative, naming the best-resourced one", () => {
+    const example = pickTransferExample([wu, odia], {
+      Wu: [relative("Jin"), relative("Bengali"), relative("Mandarin")], Odia: [relative("Bengali")],
+    }, tiers);
+    expect([example?.language.name, example?.relative?.name]).toEqual(["Wu", "Mandarin"]);
+  });
+
+  it("falls back to the first candidate with any relatives, without naming one", () => {
+    const example = pickTransferExample([wu, odia], { Wu: [], Odia: [relative("Jin")] }, tiers);
+    expect([example?.language.name, example?.relative]).toEqual(["Odia", null]);
+  });
+
+  it("has no example without relatives", () => {
+    expect(pickTransferExample([wu], { Wu: [] }, tiers)).toBeNull();
   });
 });

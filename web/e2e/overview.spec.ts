@@ -27,6 +27,12 @@ test("the opening states the problem with its key numbers and points to related 
   await expect(intro).toContainText("20 languages");
   await expect(intro.locator("strong").first()).toBeVisible();
   await expect(intro).toContainText("related languages");
+  await expect(intro.getByRole("link", { name: "languages" , exact: true })).toHaveCount(0);
+  const example = intro.getByTestId("transfer-example").getByRole("link").first();
+  await expect(example).toHaveAttribute("href", /#\/language\//);
+  await example.click();
+  await expect(page.getByRole("region", { name: "Related languages" })).toBeVisible();
+  await page.goto("#/");
   const key = page.getByRole("list", { name: "Resource levels" });
   await expect(key.getByRole("listitem")).toHaveText([/^Extreme-low/, /^Low/, /^Mid/, /^High/]);
 });
