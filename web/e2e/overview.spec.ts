@@ -4,9 +4,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureData, inRegion, pick } from "./helpers";
 
-const figure = (page: Page, name: string) => page.getByRole("group", { name });
+const figure = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 
-test("the funnel narrows from all languages to those with almost no web text", async ({ page, request }) => {
+test("the funnel narrows from all languages to extreme-low-resource ones", async ({ page, request }) => {
   const { languages } = await fixtureData(request);
   const measured = languages.filter((l) => l.plottable);
   const speakers = (ls: typeof languages) => ls.reduce((t, l) => t + (l.speakers ?? 0), 0);
@@ -19,8 +19,8 @@ test("the funnel narrows from all languages to those with almost no web text", a
   await expect(figure(page, "Measured")).toContainText(pct(measured.length, languages.length));
   await expect(figure(page, "Low-resource")).toContainText(String(low.length));
   await expect(figure(page, "Low-resource")).toContainText(`${pct(speakers(low), speakers(measured))} of speaker estimates`);
-  await expect(figure(page, "Almost no web text")).toContainText(String(veryLow.length));
-  await expect(figure(page, "Almost no web text")).toContainText(`${pct(speakers(veryLow), speakers(measured))} of speaker estimates`);
+  await expect(figure(page, "Extreme-low-resource")).toContainText(String(veryLow.length));
+  await expect(figure(page, "Extreme-low-resource")).toContainText(`${pct(speakers(veryLow), speakers(measured))} of speaker estimates`);
 });
 
 test("the opening example follows the selection", async ({ page }) => {
@@ -195,6 +195,6 @@ test("the filter bar is the only filter for the tables", async ({ page }) => {
 test("languages and speaker estimates are compared by resource level", async ({ page }) => {
   await page.goto("#/");
   const panel = page.getByRole("region", { name: "Most languages, few speakers" });
-  await expect(panel.getByRole("table", { name: "Languages and speaker estimates by resource level" })).toContainText("Very low");
+  await expect(panel.getByRole("table", { name: "Languages and speaker estimates by resource level" })).toContainText("Extreme-low");
   await expect(panel).toContainText("of speaker estimates");
 });

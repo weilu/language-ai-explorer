@@ -78,11 +78,11 @@ export function Funnel({ summary, population }: { summary: Summary; population?:
       note: `${share(summary.measured)} have both a web-text count and a speaker estimate.` },
     { label: "Low-resource", value: summary.measuredLow, fill: "var(--tier-low)", ink: "var(--ink)",
       note: `Under 2 billion words of web text; ${formatShare(summary.speakerShareLow)} of speaker estimates.` },
-    { label: "Almost no web text", value: summary.measuredVeryLow, fill: "var(--tier-very_low)", ink: "white",
+    { label: "Extreme-low-resource", value: summary.measuredVeryLow, fill: "var(--tier-very_low)", ink: "white",
       note: `Under 5 million words; ${formatShare(summary.speakerShareVeryLow)} of speaker estimates.` },
   ];
   return (
-    <Stack gap="lg" component="section" aria-label="From all languages to those with almost no web text">
+    <Stack gap="lg" component="section" aria-label="From all languages to extreme-low-resource ones">
       <Box visibleFrom="md"><HorizontalFunnel stages={stages} total={summary.total} /></Box>
       <Box hiddenFrom="md"><StackedFunnel stages={stages} total={summary.total} /></Box>
       {usable && (

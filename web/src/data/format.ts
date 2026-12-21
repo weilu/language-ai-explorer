@@ -15,9 +15,9 @@ export function formatShare(value: number | null | undefined): string {
 
 export const TIERS: Tier[] = ["very_low", "low", "medium", "high", "unknown"];
 
-// "Unknown" means no measurement exists; it is never presented as very low.
+// "Unknown" means no measurement exists; it is never presented as extreme-low.
 export const TIER_LABEL: Record<Tier, string> = {
-  very_low: "Very low",
+  very_low: "Extreme-low",
   low: "Low",
   medium: "Medium",
   high: "High",

@@ -78,8 +78,8 @@ export function ConcentrationRow({ languages }: { languages: Language[] }) {
         {c ? (
           <>
             {counted(c.wellResourced, "medium- or high-resource language")} {c.wellResourced === 1 ? "accounts" : "account"} for{" "}
-            {formatShare(c.wellResourcedShare)} of speaker estimates; {counted(c.veryLow, "language")} with almost no web
-            text {c.veryLow === 1 ? "accounts" : "account"} for {formatShare(c.veryLowShare)}.
+            {formatShare(c.wellResourcedShare)} of speaker estimates; {counted(c.veryLow, "extreme-low-resource language")}{" "}
+            {c.veryLow === 1 ? "accounts" : "account"} for {formatShare(c.veryLowShare)}.
           </>
         ) : "No measured languages in this selection."}{" "}
         Speaker estimates count people once per language they speak.

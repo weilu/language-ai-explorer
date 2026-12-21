@@ -12,9 +12,9 @@ describe("formatting", () => {
     expect(formatCount(950)).toBe("950");
   });
 
-  it("has a label for every tier, and unknown never reads as very low", () => {
+  it("has a label for every tier, and unknown never reads as extreme-low", () => {
     const tiers: Tier[] = ["very_low", "low", "medium", "high", "unknown"];
-    expect(tiers.map((t) => TIER_LABEL[t])).toEqual(["Very low", "Low", "Medium", "High", "No measurement"]);
+    expect(tiers.map((t) => TIER_LABEL[t])).toEqual(["Extreme-low", "Low", "Medium", "High", "No measurement"]);
   });
 
   it("explains every census status the pipeline can emit", () => {
