@@ -53,9 +53,25 @@ def _bundle(site: Path) -> tuple[bytes, int]:
 
 # Allows for clock skew between this machine and Connect when matching a bundle to its upload.
 CLOCK_SKEW = timedelta(minutes=10)
+LOOKUP_ATTEMPTS = 4
 
 
-def _upload(session: requests.Session, api: str, guid: str, archive: bytes, *, timeout_s: float) -> str:
+def _list_bundles(session: requests.Session, api: str, guid: str, *, timeout_s: float, poll_s: float, sleep) -> list[dict]:
+    # The network that lost the upload's response is often still flaky; retry briefly.
+    for attempt in range(LOOKUP_ATTEMPTS):
+        try:
+            bundles = session.get(f"{api}/content/{guid}/bundles", timeout=timeout_s)
+            bundles.raise_for_status()
+            return bundles.json()
+        except (requests.Timeout, requests.ConnectionError):
+            if attempt == LOOKUP_ATTEMPTS - 1:
+                raise
+            sleep(poll_s)
+    return []
+
+
+def _upload(session: requests.Session, api: str, guid: str, archive: bytes, *, timeout_s: float, poll_s: float,
+            sleep) -> str:
     started = datetime.now(timezone.utc) - CLOCK_SKEW
     try:
         upload = session.post(f"{api}/content/{guid}/bundles", data=archive,
@@ -65,9 +81,8 @@ def _upload(session: requests.Session, api: str, guid: str, archive: bytes, *, t
     except (requests.Timeout, requests.ConnectionError):
         # The bundle can reach Connect while its response is lost on the way back;
         # find it by its exact size among bundles created since the upload began.
-        bundles = session.get(f"{api}/content/{guid}/bundles", timeout=timeout_s)
-        bundles.raise_for_status()
-        matches = [b for b in bundles.json() if b.get("size") == len(archive)
+        bundles = _list_bundles(session, api, guid, timeout_s=timeout_s, poll_s=poll_s, sleep=sleep)
+        matches = [b for b in bundles if b.get("size") == len(archive)
                    and datetime.fromisoformat(b["created_time"].replace("Z", "+00:00")) >= started]
         if not matches:
             raise PublishVerificationError("the upload's response was lost and Connect has no matching bundle") from None
@@ -119,7 +134,7 @@ def publish(site: Path, *, server: str, content_guid: str, api_key: str | None, 
     with requests.Session() as session:
         # The key goes only in this header, never into logs or error messages.
         session.headers["Authorization"] = f"Key {api_key}"
-        bundle_id = _upload(session, api, content_guid, archive, timeout_s=timeout_s)
+        bundle_id = _upload(session, api, content_guid, archive, timeout_s=timeout_s, poll_s=poll_s, sleep=sleep)
         _activate(session, api, content_guid, bundle_id, timeout_s=timeout_s, task_timeout_s=task_timeout_s,
                   poll_s=poll_s, sleep=sleep)
         response = session.get(f"{server.rstrip('/')}/content/{content_guid}/data/release.json", timeout=timeout_s)

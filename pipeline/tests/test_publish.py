@@ -149,6 +149,8 @@ def test_a_lost_upload_response_recovers_the_bundle_by_size(site, tmp_path, monk
     copy = production_copy(site, tmp_path)
     size = len(_bundle(copy)[0])
     responses.post(f"{API}/content/{GUID}/bundles", body=requests.exceptions.ReadTimeout("lost"))
+    # The first lookup hits the same network drop; a retry gets through.
+    responses.get(f"{API}/content/{GUID}/bundles", body=requests.exceptions.ConnectionError("dns"))
     responses.get(f"{API}/content/{GUID}/bundles", json=[
         {"id": "9", "size": size + 1, "created_time": "2999-01-01T00:00:00Z"},
         {"id": "8", "size": size, "created_time": "2999-01-01T00:00:00Z"},
