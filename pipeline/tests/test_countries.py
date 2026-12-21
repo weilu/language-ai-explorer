@@ -1,3 +1,4 @@
+import dataclasses
 import json
 
 import pytest
@@ -6,6 +7,7 @@ import responses
 
 from lae_pipeline.config import PipelineConfig
 from lae_pipeline.harmonize import build_country_languages
+from lae_pipeline.models import CountryRecord
 from lae_pipeline.schema import SourceSchemaError
 from lae_pipeline.sources.worldbank import WB_URL, fetch_worldbank_countries, load_worldbank_countries
 
@@ -32,6 +34,24 @@ def test_unknown_iso2_goes_to_qa(glottolog, languages, countries):
     cook = [i for i in qa if i.identifier == "stan1293:CK"]
     assert len(cook) == 1 and cook[0].issue_type == "country_not_in_wb_list"
     assert all(link.country_key != "CK" for link in links)
+
+
+def test_taiwan_is_added_because_the_api_omits_it(countries):
+    taiwan = {c.country_key: c for c in countries}["TWN"]
+    assert (taiwan.iso2, taiwan.name, taiwan.wb_region_code) == ("TW", "Taiwan, China", "EAS")
+    assert taiwan.region_version == "2026-12-19"
+
+
+def test_territories_map_to_the_economy_that_includes_them(glottolog, languages, countries):
+    languages_df = glottolog.languages.copy()
+    languages_df.loc[languages_df["ID"] == "cent1989", "Countries"] = "GP;MQ;JE;GG;TW"
+    tables = dataclasses.replace(glottolog, languages=languages_df)
+    channel_islands = CountryRecord("CHI", "JG", "Channel Islands", "ECS", "Europe & Central Asia", "2026-12-19")
+    links, qa = build_country_languages(tables, languages, [*countries, channel_islands], RELEASE_ID)
+    khmer = [link for link in links if link.language_key == "cent1989"]
+    assert sorted(link.country_key for link in khmer) == ["CHI", "FRA", "TWN"]
+    assert {link.association_type for link in khmer} == {"glottolog_territory", "glottolog"}
+    assert not [i for i in qa if i.identifier.startswith("cent1989:")]
 
 
 def test_out_of_scope_languages_have_no_links(glottolog, languages, countries):
