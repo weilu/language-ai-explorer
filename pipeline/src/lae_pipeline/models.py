@@ -52,6 +52,7 @@ class LanguageRecord:
     aes_status: str | None
     in_scope: bool
     scope_exclusion_reason: str | None
+    macrolanguage: str | None = None  # ISO 639-3 macrolanguage grouping this language, if any
 
 
 @dataclass(frozen=True)

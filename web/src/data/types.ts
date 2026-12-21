@@ -9,6 +9,7 @@ export interface Language {
   key: string;
   name: string;
   iso: string | null;
+  macrolanguage: string | null;
   family: string;
   tier: Tier;
   words: number | null;

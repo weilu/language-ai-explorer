@@ -7,7 +7,7 @@ import type { Bundle, Language, Tier } from "./types";
 
 function lang(key: string, tier: Tier, countries: string[] = [], family = "F"): Language {
   return {
-    key, name: key, iso: null, family, tier, words: null, speakers: null, opus_pairs: null, plottable: false,
+    key, name: key, iso: null, macrolanguage: null, family, tier, words: null, speakers: null, opus_pairs: null, plottable: false,
     unplotted_reason: null, countries, joshi_class: null, nllb2022_level: null, omt_level: null,
     equate_ai_resources: null,
   };

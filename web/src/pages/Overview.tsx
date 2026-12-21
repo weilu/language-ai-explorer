@@ -1,4 +1,4 @@
-import { Button, Group, Paper, Stack, Tabs } from "@mantine/core";
+import { Button, Group, Paper, Stack, Tabs, VisuallyHidden } from "@mantine/core";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -109,7 +109,8 @@ export function Overview({ bundle }: { bundle: Bundle }) {
 
   return (
     <>
-      <h1 tabIndex={-1}>Where language data for AI is scarce</h1>
+      {/* The site title already names the page; the heading stays for screen readers and focus after navigation. */}
+      <VisuallyHidden component="h1" tabIndex={-1}>Where language data for AI is scarce</VisuallyHidden>
       <FilterBar bundle={bundle} filters={filters} onChange={setFilters} placeOnly />
       {inView.length === 0 ? (
         <section className="panel">

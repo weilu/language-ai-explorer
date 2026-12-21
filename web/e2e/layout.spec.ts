@@ -26,3 +26,10 @@ test("the opening text spans the page width", async ({ page }) => {
   const filters = await page.getByRole("form", { name: "Filters" }).boundingBox();
   expect(intro!.width).toBeGreaterThan(filters!.width * 0.95);
 });
+
+test("the overview heading is announced but takes no space", async ({ page }) => {
+  await page.goto("#/");
+  const heading = page.getByRole("heading", { level: 1, name: "Where language data for AI is scarce" });
+  await expect(heading).toHaveCount(1);
+  expect((await heading.boundingBox())!.height).toBeLessThanOrEqual(1);
+});

@@ -137,7 +137,8 @@ def export_bundle(cfg: PipelineConfig, build: BuildResult) -> Path:
         c = classification.loc[lang.language_key]
         obs = observations.get(lang.language_key, {})
         row = {
-            "key": lang.language_key, "name": lang.name, "iso": _clean(lang.iso639_3), "family": lang.family_name,
+            "key": lang.language_key, "name": lang.name, "iso": _clean(lang.iso639_3), "macrolanguage": _clean(lang.macrolanguage),
+            "family": lang.family_name,
             "tier": c["tier"], "words": _clean(c["basis_value"]),
             "plottable": bool(c["plottable"]), "unplotted_reason": _clean(c["unplotted_reason"]),
             "countries": sorted(countries_of.get(lang.language_key, [])),

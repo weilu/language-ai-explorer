@@ -6,7 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
-from dataclasses import asdict, dataclass, is_dataclass
+from dataclasses import asdict, dataclass, is_dataclass, replace
 from importlib import metadata
 from pathlib import Path
 
@@ -101,7 +101,7 @@ def _registry(cfg: PipelineConfig) -> list[SourceRegistryEntry]:
         "worldbank": ([cfg.raw_dir / "worldbank" / cfg.snapshot_date / "countries.json"], cfg.snapshot_date),
         "fineweb2": ([fineweb2.FILE.path(cfg.raw_dir, cfg.fineweb2_commit)], cfg.fineweb2_commit),
         "byol": ([byol.FILE.path(cfg.raw_dir, cfg.byol_commit)], cfg.byol_commit),
-        "iso639_3": ([iso639.FILE.path(cfg.raw_dir, cfg.snapshot_date)], cfg.snapshot_date),
+        "iso639_3": ([f.path(cfg.raw_dir, cfg.snapshot_date) for f in (iso639.FILE, iso639.MACRO_FILE)], cfg.snapshot_date),
         "equate": ([cfg.equate_path], cfg.equate_file),
         "joshi2020": ([joshi.FILE.path(cfg.raw_dir, cfg.joshi_commit)], cfg.joshi_commit),
         "nllb2022": ([cfg.nllb_path], "arXiv:2207.04672v3"),
@@ -142,6 +142,7 @@ def build(cfg: PipelineConfig) -> BuildResult:
     qa += issues
 
     iso = iso639.load_iso639(raw, cfg.snapshot_date)
+    languages = [replace(lang, macrolanguage=iso.macrolanguage_of.get(lang.iso639_3 or "")) for lang in languages]
     fw2 = fineweb2.load_fineweb2(raw, cfg.fineweb2_commit)
     classified = classify_languages(languages, fw2, byol.load_byol(raw, cfg.byol_commit), iso, rid)
     observations = list(classified.observations)
