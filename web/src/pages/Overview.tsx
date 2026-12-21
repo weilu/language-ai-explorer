@@ -1,3 +1,4 @@
+import { Button, Group, Tabs } from "@mantine/core";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -106,7 +107,7 @@ export function Overview({ bundle }: { bundle: Bundle }) {
       {inView.length === 0 ? (
         <section className="panel">
           <EmptyState title={EMPTY_FILTERS.replace(".", "")}>
-            <button type="button" className="button" onClick={() => setFilters({})}>Clear filters</button>
+            <Button variant="default" onClick={() => setFilters({})}>Clear filters</Button>
           </EmptyState>
         </section>
       ) : (
@@ -116,23 +117,26 @@ export function Overview({ bundle }: { bundle: Bundle }) {
         </div>
       )}
       <section className="panel" aria-labelledby="tables-title">
-        <div className="panel__head">
-          <h2 id="tables-title">Explore the data</h2>
-          <div role="tablist" aria-label="Table" className="tabs">
-            {TABS.map((t) => (
-              <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id}
-                aria-controls={`panel-${t.id}`} className="tab" onClick={() => setTab(t.id)}>{t.label}</button>
-            ))}
-          </div>
-        </div>
-        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-          {tab === "regions" && <DataTable label="Regions" rows={regions} columns={regionColumns} csvColumns={geoCsv}
-            exportName="regions" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />}
-          {tab === "countries" && <DataTable label="Countries" rows={countries} columns={countryColumns} csvColumns={geoCsv}
-            exportName="countries" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />}
-          {tab === "languages" && <DataTable label="Languages" rows={inView} columns={languageColumns} csvColumns={languageCsv}
-            exportName="languages" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />}
-        </div>
+        <Tabs value={tab} onChange={(t) => t && setTab(t as Tab)} keepMounted={false}>
+          <Group justify="space-between" align="center" mb="sm">
+            <h2 id="tables-title">Explore the data</h2>
+            <Tabs.List aria-label="Table">
+              {TABS.map((t) => <Tabs.Tab key={t.id} value={t.id}>{t.label}</Tabs.Tab>)}
+            </Tabs.List>
+          </Group>
+          <Tabs.Panel value="regions">
+            <DataTable label="Regions" rows={regions} columns={regionColumns} csvColumns={geoCsv}
+              exportName="regions" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />
+          </Tabs.Panel>
+          <Tabs.Panel value="countries">
+            <DataTable label="Countries" rows={countries} columns={countryColumns} csvColumns={geoCsv}
+              exportName="countries" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />
+          </Tabs.Panel>
+          <Tabs.Panel value="languages">
+            <DataTable label="Languages" rows={inView} columns={languageColumns} csvColumns={languageCsv}
+              exportName="languages" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />
+          </Tabs.Panel>
+        </Tabs>
         <p className="small muted">
           Low-resource shares count languages with a measured resource level ({Object.values(TIER_LABEL).slice(0, 4).join(", ").toLowerCase()}).
           Population shares are national census figures (people whose census language is low-resource, out of everyone

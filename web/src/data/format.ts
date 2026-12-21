@@ -41,3 +41,20 @@ export const POPULATION_STATUS_TEXT: Record<PopulationStatus, string> = {
   subgroup_only: "Not shown: this census table covers only one population group, not the whole country.",
   inconsistent_counts: "Not shown: the census categories don’t add up to the reported total.",
 };
+
+// Keyed by the pipeline's QA issue_type; a type missing here falls back to its raw name.
+export const QA_ISSUE_TEXT: Record<string, string> = {
+  unmatched_iso: "A language code in this source that matches no language in scope: it may be retired, a dialect, or excluded from scope.",
+  unmatched_iso_macrolanguage: "A macrolanguage code (such as Arabic or Malay) that covers several languages; its data can’t be split among them, so it’s left out.",
+  country_not_in_wb_list: "Glottolog places the language in a territory outside the World Bank’s list of economies; that country link is left out.",
+  census_country_unmapped: "A census table for a country or area outside the World Bank’s list; it isn’t used.",
+  census_label_unmatched: "A census language label that couldn’t be matched to a language; its people lower that country’s coverage.",
+  ambiguous_name: "A census label that could mean several languages; it’s left unmatched rather than guessed.",
+  equate_out_of_scope: "An EQUATE language that isn’t among this release’s languages; its score isn’t shown.",
+  joshi_conflict: "Joshi et al. (2020) list names for the same language under different classes; no class is shown.",
+  joshi_unmatched: "A language name in Joshi et al. (2020) that couldn’t be matched to a single Glottolog language.",
+  nllb2022_script_conflict: "A language with different levels for different scripts; the best-resourced script’s level is shown.",
+  omt_script_conflict: "A language with different levels for different scripts; the best-resourced script’s level is shown.",
+  opus_variant_skipped: "An OPUS code for a regional or script variant (such as pt_BR); only plain language codes are counted.",
+  urielplus_missing: "A language URIEL+ has no typological data for, so its page shows no similarity-based suggestions; Glottolog relatives still appear.",
+};

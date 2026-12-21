@@ -1,3 +1,4 @@
+import { Button } from "@mantine/core";
 import { Route, Routes } from "react-router";
 
 import { EmptyState } from "./components/EmptyState";
@@ -22,7 +23,7 @@ export default function App() {
       <main className="page">
         <EmptyState title="The data couldn’t be loaded">
           <p className="muted">{state.error}</p>
-          <button className="button" onClick={() => window.location.reload()}>Try again</button>
+          <Button variant="default" onClick={() => window.location.reload()}>Try again</Button>
         </EmptyState>
       </main>
     );

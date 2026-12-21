@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { fixtureData, inRegion } from "./helpers";
+import { fixtureData, inRegion, pick } from "./helpers";
 
 const figure = (page: Page, name: string) => page.getByRole("group", { name });
 
@@ -27,7 +27,7 @@ test("a region filter updates figures, chart and table together and survives rel
   const { languages, countries } = await fixtureData(request);
   const ssf = inRegion(languages, countries, "SSF");
   await page.goto("#/");
-  await page.getByLabel("Region", { exact: true }).selectOption("SSF");
+  await pick(page, "Region", "Sub-Saharan Africa");
   await expect(page).toHaveURL(/region=SSF/);
   await expect(figure(page, "Languages in view")).toContainText(String(ssf.length));
   await expect(page.getByTestId("chart-count")).toHaveText(`${ssf.filter((l) => l.plottable).length} of ${ssf.length} languages plotted`);
@@ -133,7 +133,7 @@ test("CSV follows the table's sort order", async ({ page, request }) => {
 
 test("re-rendering the chart keeps a single click handler", async ({ page }) => {
   await page.goto("#/");
-  await page.getByLabel("Resource level", { exact: true }).selectOption("low");
+  await pick(page, "Resource level", "Low");
   await page.getByRole("button", { name: "Clear filters" }).first().click();
   const canvas = page.locator('.chart__canvas[data-ready="true"]');
   // Polled: right after Clear filters the canvas may be mid-redraw, with no handlers attached yet.
@@ -159,16 +159,16 @@ test("the data tables open on regions, then countries, then languages", async ({
   await expect(page.getByRole("table", { name: "Regions" })).toBeVisible();
 });
 
-test("country and family filters accept a typed name", async ({ page, request }) => {
+test("country and family filters find options by typing", async ({ page, request }) => {
   const { languages } = await fixtureData(request);
   await page.goto("#/");
-  await page.getByLabel("Country", { exact: true }).fill("Cambodia");
+  await pick(page, "Country", "Cambodia", "Camb");
   await expect(page).toHaveURL(/country=KHM/);
   const family = languages.find((l) => l.countries.includes("KHM"))!.family;
-  await page.getByLabel("Language family", { exact: true }).fill(family);
+  await pick(page, "Language family", family, family.slice(0, 4));
   await expect.poll(() => new URLSearchParams(page.url().split("?")[1]).get("family")).toBe(family);
   await page.getByRole("button", { name: "Clear filters" }).click();
-  await expect(page.getByLabel("Country", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("combobox", { name: "Country", exact: true })).toHaveValue("");
   await expect(figure(page, "Languages in view")).toContainText(String(languages.length));
 });
 

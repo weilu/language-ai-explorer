@@ -1,99 +1,47 @@
-import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
+import { Group, Select, Text, type ComboboxItem, type OptionsFilter } from "@mantine/core";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { hrefFor, search, type SearchItem, type SearchKind } from "../data/search";
 
 const KIND_LABEL: Record<SearchKind, string> = { language: "Language", country: "Country", region: "Region" };
+const valueOf = (item: SearchItem) => `${item.kind}/${item.key}`;
 
-// ARIA 1.2 combobox: focus stays in the input; the highlighted option is
-// conveyed through aria-activedescendant.
+// Picking a result navigates and clears the box, so it never holds a value.
 export function SearchBox({ items }: { items: SearchItem[] }) {
   const navigate = useNavigate();
-  const id = useId();
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
-  const results = useMemo(() => search(items, query), [items, query]);
-  const expanded = open && results.length > 0;
-
-  useEffect(() => {
-    if (expanded && active >= 0) document.getElementById(`${id}-opt-${active}`)?.scrollIntoView({ block: "nearest" });
-  }, [expanded, active, id]);
-
-  function choose(item: SearchItem) {
-    setQuery("");
-    setOpen(false);
-    setActive(-1);
-    navigate(hrefFor(item));
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setOpen(true);
-      setActive((i) => Math.min(i + 1, results.length - 1));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setOpen(true);
-      setActive((i) => Math.max(i - 1, 0));
-    } else if (event.key === "Enter") {
-      // Dismissed or hidden suggestions must not trigger navigation.
-      if (!expanded) return;
-      const item = results[active >= 0 ? active : 0];
-      if (item) {
-        event.preventDefault();
-        choose(item);
-      }
-    } else if (event.key === "Escape") {
-      setOpen(false);
-      setActive(-1);
-    }
-  }
+  const byValue = useMemo(() => new Map(items.map((item) => [valueOf(item), item])), [items]);
+  const data = useMemo(() => items.map((item) => ({ value: valueOf(item), label: item.label })), [items]);
+  // Mantine's own filter is a substring match; ours ranks codes and name prefixes first.
+  const filter: OptionsFilter = ({ search: q }) =>
+    search(items, q).map((item) => ({ value: valueOf(item), label: item.label }));
 
   return (
-    <div className="search">
-      <label htmlFor={`${id}-input`} className="visually-hidden">Search languages, countries and regions</label>
-      <input
-        id={`${id}-input`}
-        className="search__input"
-        type="search"
-        role="combobox"
-        autoComplete="off"
-        placeholder="Search a language, country or region"
-        aria-expanded={expanded}
-        aria-controls={`${id}-list`}
-        aria-autocomplete="list"
-        aria-activedescendant={expanded && active >= 0 ? `${id}-opt-${active}` : undefined}
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setOpen(true);
-          setActive(-1);
-        }}
-        onKeyDown={onKeyDown}
-        onBlur={() => setOpen(false)}
-      />
-      <ul id={`${id}-list`} role="listbox" className="search__list" hidden={!expanded} aria-label="Search results">
-        {results.map((item, i) => (
-          <li
-            key={`${item.kind}-${item.key}`}
-            id={`${id}-opt-${i}`}
-            role="option"
-            aria-selected={i === active}
-            className="search__option"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              choose(item);
-            }}
-          >
-            <span>{item.label}</span>
-            <span className="search__kind">{KIND_LABEL[item.kind]}</span>
-          </li>
-        ))}
-      </ul>
-      <p role="status" className="visually-hidden">
-        {query.trim() ? `${results.length} result${results.length === 1 ? "" : "s"}` : ""}
-      </p>
-    </div>
+    <Select
+      aria-label="Search languages, countries and regions"
+      placeholder="Search a language, country or region"
+      data={data}
+      value={null}
+      searchable
+      searchValue={query}
+      onSearchChange={setQuery}
+      filter={filter}
+      selectFirstOptionOnChange
+      nothingFoundMessage={query.trim() ? "No matches" : undefined}
+      rightSection={<span />}
+      onChange={(value) => {
+        const item = value ? byValue.get(value) : undefined;
+        if (!item) return;
+        setQuery("");
+        navigate(hrefFor(item));
+      }}
+      renderOption={({ option }: { option: ComboboxItem }) => (
+        <Group justify="space-between" wrap="nowrap" w="100%">
+          <span>{option.label}</span>
+          <Text span size="xs" c="dimmed">{KIND_LABEL[byValue.get(option.value)!.kind]}</Text>
+        </Group>
+      )}
+    />
   );
 }

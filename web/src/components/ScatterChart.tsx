@@ -1,3 +1,4 @@
+import { Button, Table } from "@mantine/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
@@ -40,21 +41,19 @@ function NotPlotted({ languages }: { languages: Language[] }) {
 
 function ChartTable({ languages }: { languages: Language[] }) {
   return (
-    <div className="table-scroll">
-      <table aria-label="Chart data" className="data-table">
-        <thead><tr><th scope="col">Language</th><th scope="col">Speakers</th><th scope="col">Words</th><th scope="col">Level</th></tr></thead>
-        <tbody>
+    <Table.ScrollContainer minWidth={480}><Table aria-label="Chart data" fz="sm" verticalSpacing="xs">
+        <Table.Thead><Table.Tr><Table.Th scope="col">Language</Table.Th><Table.Th scope="col">Speakers</Table.Th><Table.Th scope="col">Words</Table.Th><Table.Th scope="col">Level</Table.Th></Table.Tr></Table.Thead>
+        <Table.Tbody>
           {languages.map((l) => (
-            <tr key={l.key}>
-              <th scope="row"><Link to={`/language/${l.key}`}>{l.name}</Link></th>
-              <td className="num">{formatCount(l.speakers)}</td>
-              <td className="num">{formatCount(l.words)}</td>
-              <td>{TIER_LABEL[l.tier]}</td>
-            </tr>
+            <Table.Tr key={l.key}>
+              <Table.Th scope="row"><Link to={`/language/${l.key}`}>{l.name}</Link></Table.Th>
+              <Table.Td className="num">{formatCount(l.speakers)}</Table.Td>
+              <Table.Td className="num">{formatCount(l.words)}</Table.Td>
+              <Table.Td>{TIER_LABEL[l.tier]}</Table.Td>
+            </Table.Tr>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </Table.Tbody>
+      </Table></Table.ScrollContainer>
   );
 }
 
@@ -126,9 +125,9 @@ export function ScatterChart({ languages }: { languages: Language[] }) {
     <section className="panel chart" aria-labelledby="chart-title">
       <div className="panel__head">
         <h2 id="chart-title">Text data and speakers</h2>
-        <button type="button" className="button button--quiet" onClick={() => setAsTable((v) => !v)}>
+        <Button variant="default" size="xs" onClick={() => setAsTable((v) => !v)}>
           {asTable ? "View as chart" : "View as table"}
-        </button>
+        </Button>
       </div>
       <p className="small muted" data-testid="chart-count">{plotted.length.toLocaleString("en")} of {languages.length.toLocaleString("en")} languages plotted</p>
       {plotted.length === 0 ? null : asTable ? (

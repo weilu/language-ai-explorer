@@ -1,3 +1,4 @@
+import { Button, Select, Table } from "@mantine/core";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
@@ -54,25 +55,21 @@ function Related({ detail }: { detail: LanguageDetail }) {
         <>
           <div className="related__head">
             <h3>Most similar by URIEL+ measure</h3>
-            <label className="small">
-              Similarity measure{" "}
-              <select value={metric} onChange={(e) => setMetric(e.target.value)}>
-                {metrics.map((m) => <option key={m} value={m}>{METRIC_LABEL[m] ?? m}</option>)}
-              </select>
-            </label>
+            <Select size="xs" w={240} label="Similarity measure" allowDeselect={false} value={metric}
+              data={metrics.map((m) => ({ value: m, label: METRIC_LABEL[m] ?? m }))} onChange={(m) => m && setMetric(m)} />
           </div>
-          <div className="table-scroll"><table className="data-table" aria-label="Most similar languages">
-            <thead><tr><th scope="col">Language</th><th scope="col">Distance (0 = identical)</th><th scope="col">Evidence</th></tr></thead>
-            <tbody>
+          <Table.ScrollContainer minWidth={480}><Table aria-label="Most similar languages" fz="sm" verticalSpacing="xs">
+            <Table.Thead><Table.Tr><Table.Th scope="col">Language</Table.Th><Table.Th scope="col">Distance (0 = identical)</Table.Th><Table.Th scope="col">Evidence</Table.Th></Table.Tr></Table.Thead>
+            <Table.Tbody>
               {neighbours.map((n) => (
-                <tr key={n.key}>
-                  <th scope="row"><Link to={`/language/${n.key}`}>{n.name}</Link></th>
-                  <td className="num">{n.distance.toFixed(2)}</td>
-                  <td className="small muted num">{n.shared_features} of {n.total_features} features shared</td>
-                </tr>
+                <Table.Tr key={n.key}>
+                  <Table.Th scope="row"><Link to={`/language/${n.key}`}>{n.name}</Link></Table.Th>
+                  <Table.Td className="num">{n.distance.toFixed(2)}</Table.Td>
+                  <Table.Td className="small muted num">{n.shared_features} of {n.total_features} features shared</Table.Td>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table></div>
+            </Table.Tbody>
+          </Table></Table.ScrollContainer>
         </>
       )}
     </section>
@@ -110,14 +107,14 @@ function TechnicalDetails({ language, detail }: { language: Language; detail: La
       <p className="small muted">Raw sentence pairs per corpus; corpora overlap, so they aren’t unique pairs.</p>
       {detail.opus_corpora === null ? <p className="muted">Not licensed for publication in this release.</p>
         : detail.opus_corpora.length === 0 ? <p className="muted">No OPUS corpora with English.</p> : (
-          <div className="table-scroll"><table className="data-table" aria-label="OPUS corpora">
-            <thead><tr><th scope="col">Corpus</th><th scope="col">Version</th><th scope="col">Sentence pairs</th></tr></thead>
-            <tbody>
+          <Table.ScrollContainer minWidth={480}><Table aria-label="OPUS corpora" fz="sm" verticalSpacing="xs">
+            <Table.Thead><Table.Tr><Table.Th scope="col">Corpus</Table.Th><Table.Th scope="col">Version</Table.Th><Table.Th scope="col">Sentence pairs</Table.Th></Table.Tr></Table.Thead>
+            <Table.Tbody>
               {detail.opus_corpora.map((c) => (
-                <tr key={`${c.corpus}-${c.version}`}><th scope="row">{c.corpus}</th><td>{c.version}</td><td className="num">{formatCount(c.alignment_pairs)}</td></tr>
+                <Table.Tr key={`${c.corpus}-${c.version}`}><Table.Th scope="row">{c.corpus}</Table.Th><Table.Td>{c.version}</Table.Td><Table.Td className="num">{formatCount(c.alignment_pairs)}</Table.Td></Table.Tr>
               ))}
-            </tbody>
-          </table></div>
+            </Table.Tbody>
+          </Table></Table.ScrollContainer>
         )}
       {detail.census.length > 0 && (
         <>
@@ -182,7 +179,7 @@ export function LanguageProfile({ bundle }: { bundle: Bundle }) {
           <EmptyState title="Details couldn’t be loaded">
             <p className="muted">Check your connection and try again. Data release {bundle.manifest.release_id}.</p>
             <p className="small muted">{detail.error}</p>
-            <button type="button" className="button" onClick={detail.retry}>Try again</button>
+            <Button variant="default" onClick={detail.retry}>Try again</Button>
           </EmptyState>
         </section>
       )}
