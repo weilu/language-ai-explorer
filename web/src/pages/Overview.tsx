@@ -1,4 +1,4 @@
-import { Button, Group, Tabs } from "@mantine/core";
+import { Button, Group, Paper, Stack, Tabs } from "@mantine/core";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -8,7 +8,7 @@ import { EmptyState } from "../components/EmptyState";
 import { FilterBar } from "../components/FilterBar";
 import { Funnel } from "../components/Funnel";
 import { EMPTY_FILTERS, languageCsv, languageColumns, shareCell } from "../components/columns";
-import { ConcentrationRow, SpeakersRow, StoryRow, WhyItMatters } from "../components/Story";
+import { ConcentrationRow, SpeakersRow, WhyItMatters } from "../components/Story";
 import { useUrlFilters } from "../components/useUrlFilters";
 import { summarise } from "../data/aggregate";
 import type { CsvColumn } from "../data/csv";
@@ -84,7 +84,9 @@ const geoCsv: CsvColumn<GeoRow>[] = [
 ];
 
 export function Overview({ bundle }: { bundle: Bundle }) {
-  const [filters, setFilters] = useUrlFilters();
+  const [urlFilters, setFilters] = useUrlFilters();
+  // Level and family links from other pages are ignored here; the story is about places.
+  const filters = useMemo(() => ({ region: urlFilters.region, country: urlFilters.country }), [urlFilters.region, urlFilters.country]);
   const [tab, setTab] = useState<Tab>("regions");
 
   const inView = useMemo(() => applyFilters(bundle, filters), [bundle, filters]);
@@ -102,7 +104,7 @@ export function Overview({ bundle }: { bundle: Bundle }) {
   return (
     <>
       <h1 tabIndex={-1}>Where language data for AI is scarce</h1>
-      <FilterBar bundle={bundle} filters={filters} onChange={setFilters} />
+      <FilterBar bundle={bundle} filters={filters} onChange={setFilters} placeOnly />
       {inView.length === 0 ? (
         <section className="panel">
           <EmptyState title={EMPTY_FILTERS.replace(".", "")}>
@@ -111,9 +113,10 @@ export function Overview({ bundle }: { bundle: Bundle }) {
         </section>
       ) : (
         <>
-          <StoryRow id="why-title" title="Why this matters" text={<WhyItMatters example={example} />}>
-            <Funnel summary={summary} population={singleCountry?.population} />
-          </StoryRow>
+          <Stack component="section" aria-label="Why this matters" gap="lg">
+            <Stack gap="sm" maw="75ch"><WhyItMatters example={example} /></Stack>
+            <Paper withBorder p="lg" radius="md"><Funnel summary={summary} population={singleCountry?.population} /></Paper>
+          </Stack>
           <SpeakersRow languages={inView} />
           <ConcentrationRow languages={inView} />
         </>

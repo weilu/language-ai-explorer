@@ -61,7 +61,7 @@ export function LanguagesDirectory({ bundle }: { bundle: Bundle }) {
       </section>
       <FilterBar bundle={bundle} filters={filters} onChange={setFilters} />
       <section className="panel" aria-labelledby="all-langs-title">
-        <h2 id="all-langs-title">{languages.length.toLocaleString("en")} languages</h2>
+        <h2 id="all-langs-title">{languages.length.toLocaleString("en")} language{languages.length === 1 ? "" : "s"}</h2>
         <DataTable label="Languages" rows={languages} columns={languageColumns} csvColumns={languageCsv}
           exportName="languages" initialSort={[{ id: "name", desc: false }]} empty={EMPTY_FILTERS} />
       </section>

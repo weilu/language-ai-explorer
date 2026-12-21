@@ -63,8 +63,8 @@ test("a region filter updates figures, chart and table together and survives rel
 
 test("filters that match nothing show an empty state with a way back", async ({ page, request }) => {
   const { languages, countries } = await fixtureData(request);
-  expect(inRegion(languages, countries, "ECS").filter((l) => l.tier === "very_low")).toEqual([]);
-  await page.goto("#/?region=ECS&tier=very_low");
+  expect(inRegion(languages, countries, "ECS").filter((l) => l.countries.includes("KHM"))).toEqual([]);
+  await page.goto("#/?region=ECS&country=KHM");
   await expect(page.getByText("No languages match these filters").first()).toBeVisible();
   await expect(page.getByText("NaN")).toHaveCount(0);
   await page.getByRole("button", { name: "Clear filters" }).first().click();
@@ -149,7 +149,7 @@ test("CSV follows the table's sort order", async ({ page, request }) => {
 
 test("re-rendering the chart keeps a single click handler", async ({ page }) => {
   await page.goto("#/");
-  await pick(page, "Resource level", "Low");
+  await pick(page, "Region", "Sub-Saharan Africa");
   await page.getByRole("button", { name: "Clear filters" }).first().click();
   const canvas = page.locator('.chart__canvas[data-ready="true"]');
   // Polled: right after Clear filters the canvas may be mid-redraw, with no handlers attached yet.
@@ -175,17 +175,16 @@ test("the data tables open on regions, then countries, then languages", async ({
   await expect(page.getByRole("table", { name: "Regions" })).toBeVisible();
 });
 
-test("country and family filters find options by typing", async ({ page, request }) => {
+test("the overview filters by place only", async ({ page, request }) => {
   const { languages } = await fixtureData(request);
-  await page.goto("#/");
+  await page.goto("#/?tier=low");
+  const filters = page.getByRole("form", { name: "Filters" });
+  await expect(filters.getByRole("combobox")).toHaveCount(2);
+  await expect(figure(page, "Living languages")).toContainText(String(languages.length));
   await pick(page, "Country", "Cambodia", "Camb");
   await expect(page).toHaveURL(/country=KHM/);
-  const family = languages.find((l) => l.countries.includes("KHM"))!.family;
-  await pick(page, "Language family", family, family.slice(0, 4));
-  await expect.poll(() => new URLSearchParams(page.url().split("?")[1]).get("family")).toBe(family);
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(page.getByRole("combobox", { name: "Country", exact: true })).toHaveValue("");
-  await expect(figure(page, "Living languages")).toContainText(String(languages.length));
 });
 
 test("the filter bar is the only filter for the tables", async ({ page }) => {

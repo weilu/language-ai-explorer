@@ -7,7 +7,10 @@ import type { Bundle } from "../data/types";
 
 const FIELD = { flex: "1 1 11rem", miw: 0 } as const;
 
-export function FilterBar({ bundle, filters, onChange }: { bundle: Bundle; filters: Filters; onChange: (f: Filters) => void }) {
+// The Overview tells a story about places, so it shows only the place filters.
+export function FilterBar({ bundle, filters, onChange, placeOnly = false }: {
+  bundle: Bundle; filters: Filters; onChange: (f: Filters) => void; placeOnly?: boolean;
+}) {
   const regions = [...bundle.regions].sort((a, b) => a.name.localeCompare(b.name)).map((r) => ({ value: r.key, label: r.name }));
   const countries = bundle.countries
     .filter((c) => !filters.region || c.region_code === filters.region)
@@ -23,11 +26,11 @@ export function FilterBar({ bundle, filters, onChange }: { bundle: Bundle; filte
         <Select {...FIELD} label="Country" placeholder="All countries" data={countries} searchable clearable
           nothingFoundMessage="No matching country"
           value={filters.country ?? null} onChange={(country) => onChange({ ...filters, country: country ?? undefined })} />
-        <Select {...FIELD} label="Resource level" placeholder="All levels" data={tiers} clearable
-          value={filters.tier ?? null} onChange={(tier) => onChange({ ...filters, tier: (tier ?? undefined) as Filters["tier"] })} />
-        <Select {...FIELD} label="Language family" placeholder="All families" data={families} searchable clearable
+        {!placeOnly && <Select {...FIELD} label="Resource level" placeholder="All levels" data={tiers} clearable
+          value={filters.tier ?? null} onChange={(tier) => onChange({ ...filters, tier: (tier ?? undefined) as Filters["tier"] })} />}
+        {!placeOnly && <Select {...FIELD} label="Language family" placeholder="All families" data={families} searchable clearable
           nothingFoundMessage="No matching family"
-          value={filters.family ?? null} onChange={(family) => onChange({ ...filters, family: family ?? undefined })} />
+          value={filters.family ?? null} onChange={(family) => onChange({ ...filters, family: family ?? undefined })} />}
         <Button variant="default" disabled={!hasFilters(filters)} onClick={() => onChange({})}>Clear filters</Button>
       </Group>
     </form>
