@@ -8,11 +8,11 @@ import { HashRouter } from "react-router";
 
 import App from "./App";
 import "./styles.css";
-import { theme } from "./theme";
+import { cssVariablesResolver, theme } from "./theme";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <MantineProvider theme={theme}>
+    <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver}>
       <HashRouter>
         <App />
       </HashRouter>

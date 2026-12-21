@@ -26,7 +26,7 @@ test("region page counts each language once", async ({ page, request }) => {
   const nac = regions.find((r: { key: string }) => r.key === "NAC");
   await page.goto("#/region/NAC");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("North America");
-  await expect(page.getByRole("group", { name: "Languages in view" })).toContainText(String(nac.languages_total));
+  await expect(page.getByRole("group", { name: "Living languages" })).toContainText(String(nac.languages_total));
 });
 
 test("countries directory links to country pages", async ({ page }) => {
@@ -48,4 +48,9 @@ test("census percentages say who they leave out", async ({ page }) => {
 test("a single unplotted language is counted in the singular", async ({ page }) => {
   await page.goto("#/country/KHM");
   await expect(page.getByTestId("not-plotted")).toContainText("1 language not plotted");
+});
+
+test("a single well-resourced language is described in the singular", async ({ page }) => {
+  await page.goto("#/country/KHM");
+  await expect(page.getByRole("region", { name: "Most languages, few speakers" })).toContainText("1 medium- or high-resource language accounts for");
 });

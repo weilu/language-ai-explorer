@@ -7,9 +7,18 @@ export interface Summary {
   lowOrVeryLow: number;
   unknown: number;
   lowShare: number | null;
-  speakerShare: number | null;
+  measured: number;
+  measuredLow: number;
+  measuredVeryLow: number;
+  speakerShareLow: number | null;
+  speakerShareVeryLow: number | null;
   tierCounts: Record<Tier, number>;
 }
+
+const isLow = (tier: Tier) => tier === "very_low" || tier === "low";
+
+// Measured means both a word count and a speaker estimate: the set the chart plots.
+export const isMeasured = (l: Language) => l.plottable && l.words !== null && l.speakers !== null;
 
 // Same rule as pipeline aggregate._summarise: the share's denominator is
 // languages with a measured tier, so "no measurement" never counts as low.
@@ -20,15 +29,16 @@ export function summarise(languages: Language[]): Summary {
   const known = languages.length - unknown;
   const lowOrVeryLow = tierCounts.very_low + tierCounts.low;
   // BYOL estimates are global and count multilingual people once per language,
-  // so this weights languages by speakers; it is not a share of people.
-  let speakers = 0, lowSpeakers = 0;
-  for (const language of languages) {
-    if (language.tier === "unknown" || language.speakers === null) continue;
-    speakers += language.speakers;
-    if (language.tier === "very_low" || language.tier === "low") lowSpeakers += language.speakers;
-  }
+  // so these weight languages by speakers; they are not shares of people.
+  const measured = languages.filter(isMeasured);
+  const speakers = (ls: Language[]) => ls.reduce((t, l) => t + l.speakers!, 0);
+  const low = measured.filter((l) => isLow(l.tier));
+  const veryLow = measured.filter((l) => l.tier === "very_low");
+  const all = speakers(measured);
   return {
     total: languages.length, known, lowOrVeryLow, unknown, lowShare: known ? lowOrVeryLow / known : null,
-    speakerShare: speakers ? lowSpeakers / speakers : null, tierCounts,
+    measured: measured.length, measuredLow: low.length, measuredVeryLow: veryLow.length,
+    speakerShareLow: all ? speakers(low) / all : null, speakerShareVeryLow: all ? speakers(veryLow) / all : null,
+    tierCounts,
   };
 }

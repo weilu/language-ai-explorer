@@ -6,10 +6,9 @@ import { Link } from "react-router";
 import { DataTable } from "../components/DataTable";
 import { EmptyState } from "../components/EmptyState";
 import { FilterBar } from "../components/FilterBar";
-import { Figures } from "../components/Figures";
-import { ScatterChart } from "../components/ScatterChart";
+import { Funnel } from "../components/Funnel";
 import { EMPTY_FILTERS, languageCsv, languageColumns, shareCell } from "../components/columns";
-import { TierDistribution } from "../components/TierDistribution";
+import { ConcentrationRow, SpeakersRow, StoryRow, WhyItMatters } from "../components/Story";
 import { useUrlFilters } from "../components/useUrlFilters";
 import { summarise } from "../data/aggregate";
 import type { CsvColumn } from "../data/csv";
@@ -92,18 +91,18 @@ export function Overview({ bundle }: { bundle: Bundle }) {
   const summary = summarise(inView);
   const { countries, regions } = useMemo(() => geoRows(bundle, inView), [bundle, inView]);
   const singleCountry = filters.country ? bundle.countries.find((c) => c.key === filters.country) : undefined;
+  const census = singleCountry?.population;
+  // BYOL's Malawi example only fits views that include Malawi; a country with a
+  // usable census gets its own figure instead.
+  const example = singleCountry
+    ? hasCensusShare(census) && `In ${singleCountry.name}, ${formatShare(census.share_low_or_very_low)} of people with a stated language in the ${census.census_year} census reported a low-resource language.`
+    : (!filters.region || filters.region === "SSF")
+      && "In Malawi, English is an official language, but fewer than 4% of people speak it; daily life runs on Chichewa and other local languages.";
 
   return (
     <>
-      <section className="page-intro">
-        <h1 tabIndex={-1}>Where language data for AI is scarce</h1>
-        <p>
-          Explore which languages have little digital text for building AI, who speaks them, and where related
-          languages might share technical approaches. Figures integrate published research data; they are not a ranking.
-        </p>
-      </section>
+      <h1 tabIndex={-1}>Where language data for AI is scarce</h1>
       <FilterBar bundle={bundle} filters={filters} onChange={setFilters} />
-      <Figures summary={summary} population={singleCountry?.population} />
       {inView.length === 0 ? (
         <section className="panel">
           <EmptyState title={EMPTY_FILTERS.replace(".", "")}>
@@ -111,10 +110,13 @@ export function Overview({ bundle }: { bundle: Bundle }) {
           </EmptyState>
         </section>
       ) : (
-        <div className="chart-row">
-          <ScatterChart languages={inView} />
-          <TierDistribution summary={summary} />
-        </div>
+        <>
+          <StoryRow id="why-title" title="Why this matters" text={<WhyItMatters example={example} />}>
+            <Funnel summary={summary} population={singleCountry?.population} />
+          </StoryRow>
+          <SpeakersRow languages={inView} />
+          <ConcentrationRow languages={inView} />
+        </>
       )}
       <section className="panel" aria-labelledby="tables-title">
         <Tabs value={tab} onChange={(t) => t && setTab(t as Tab)} keepMounted={false}>
