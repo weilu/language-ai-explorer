@@ -26,6 +26,12 @@ export function Methodology({ bundle }: { bundle: Bundle }) {
           records as extinct. Glottolog also supplies language families and the countries each language is associated
           with. An association says where a language is spoken, not how many people speak it there.
         </p>
+        <p>
+          Countries follow the World Bank’s list of economies and regions. Territories the World Bank counts within
+          another economy are mapped to it: Jersey and Guernsey to the Channel Islands, and French Guiana, Guadeloupe,
+          Martinique, Réunion and Mayotte to France. Associations with places outside the list, such as Western Sahara,
+          the Cook Islands, Niue and Tokelau, are left out and counted in the data-quality report.
+        </p>
       </section>
 
       <section className="panel prose" aria-labelledby="m-tiers">

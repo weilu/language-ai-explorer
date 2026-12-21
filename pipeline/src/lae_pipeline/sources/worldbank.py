@@ -17,6 +17,9 @@ WB_URL = "https://api.worldbank.org/v2/country"
 AGGREGATES = "Aggregates"
 ROW_KEYS = ("id", "iso2Code", "name", "region")
 REGION_KEYS = ("id", "value")
+# Taiwan, China is one of the World Bank's 217 economies in its income and
+# region classification, but the country API doesn't return it.
+TAIWAN = {"id": "TWN", "iso2Code": "TW", "name": "Taiwan, China", "region": {"id": "EAS", "value": "East Asia & Pacific"}}
 
 
 def _countries_path(raw_dir: Path, release: str) -> Path:
@@ -51,6 +54,8 @@ def load_worldbank_countries(raw_dir: Path, release: str) -> list[CountryRecord]
         missing += [f"region.{k}" for k in REGION_KEYS if k not in row.get("region", {})]
         if missing:
             raise SourceSchemaError(f"{SOURCE_ID}: missing columns {missing} in row {row.get('id', '?')}")
+    if not any(row["id"] == TAIWAN["id"] for row in rows):
+        rows = [*rows, TAIWAN]
     return [
         CountryRecord(
             country_key=row["id"],

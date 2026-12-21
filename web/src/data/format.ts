@@ -56,7 +56,7 @@ export const QA_ISSUE_TEXT: Record<string, string> = {
   nllb2022_script_conflict: "A language with different levels for different scripts; the best-resourced script’s level is shown.",
   omt_script_conflict: "A language with different levels for different scripts; the best-resourced script’s level is shown.",
   opus_variant_skipped: "An OPUS code for a regional or script variant (such as pt_BR); only plain language codes are counted.",
-  urielplus_missing: "A language URIEL+ has no typological data for, so no related languages can be suggested.",
+  urielplus_missing: "A language URIEL+ has no typological data for, so its page shows no similarity-based suggestions; Glottolog relatives still appear.",
 };
 
 const approx = new Intl.NumberFormat("en", { notation: "compact", compactDisplay: "long", maximumSignificantDigits: 2 });
