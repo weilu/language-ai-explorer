@@ -62,7 +62,7 @@ export function ScatterChart({ languages }: { languages: Language[] }) {
   const navigate = useNavigate();
   const [asTable, setAsTable] = useState(false);
   // Memoised so the plot (and its click handler) is rebuilt only when the data changes.
-  const plotted = useMemo(() => languages.filter((l) => l.plottable && l.words && l.speakers), [languages]);
+  const plotted = useMemo(() => languages.filter((l) => l.plottable), [languages]);
   const notPlotted = useMemo(() => languages.filter((l) => !l.plottable), [languages]);
 
   useEffect(() => {
@@ -122,9 +122,9 @@ export function ScatterChart({ languages }: { languages: Language[] }) {
   }, [plotted, asTable, navigate]);
 
   return (
-    <section className="panel chart" aria-labelledby="chart-title">
+    <section className="chart" aria-labelledby="chart-title">
       <div className="panel__head">
-        <h2 id="chart-title">Text data and speakers</h2>
+        <h3 id="chart-title">Text data and speakers</h3>
         <Button variant="default" size="xs" onClick={() => setAsTable((v) => !v)}>
           {asTable ? "View as chart" : "View as table"}
         </Button>

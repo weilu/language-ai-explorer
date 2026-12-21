@@ -15,11 +15,11 @@ export function formatShare(value: number | null | undefined): string {
 
 export const TIERS: Tier[] = ["very_low", "low", "medium", "high", "unknown"];
 
-// "Unknown" means no measurement exists; it is never presented as very low.
+// "Unknown" means no measurement exists; it is never presented as extreme-low.
 export const TIER_LABEL: Record<Tier, string> = {
-  very_low: "Very low",
+  very_low: "Extreme-low",
   low: "Low",
-  medium: "Medium",
+  medium: "Mid",
   high: "High",
   unknown: "No measurement",
 };
@@ -58,3 +58,10 @@ export const QA_ISSUE_TEXT: Record<string, string> = {
   opus_variant_skipped: "An OPUS code for a regional or script variant (such as pt_BR); only plain language codes are counted.",
   urielplus_missing: "A language URIEL+ has no typological data for, so its page shows no similarity-based suggestions; Glottolog relatives still appear.",
 };
+
+const approx = new Intl.NumberFormat("en", { notation: "compact", compactDisplay: "long", maximumSignificantDigits: 2 });
+
+// For sentences: "83 million", "6.6 billion".
+export function formatApprox(value: number): string {
+  return approx.format(value);
+}

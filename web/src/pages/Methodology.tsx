@@ -37,14 +37,14 @@ export function Methodology({ bundle }: { bundle: Bundle }) {
       <section className="panel prose" aria-labelledby="m-tiers">
         <h2 id="m-tiers">Resource levels</h2>
         <p>
-          Each language’s level follows the BYOL thresholds applied to FineWeb2 word counts: very low up to 5 million
-          words, low up to 2 billion, medium up to 100 billion, and high above that. English comes from BYOL, because
+          Each language’s level follows the BYOL thresholds applied to FineWeb2 word counts: extreme-low up to 5 million
+          words, low up to 2 billion, mid up to 100 billion, and high above that. English comes from BYOL, because
           FineWeb2 excludes it. “No measurement” means FineWeb2 has no data for the language; it is never treated as very
           low. Low-resource shares use measured languages as the denominator.
         </p>
         <p>
           Speaker numbers are global estimates compiled by BYOL; they are not country counts. They are added up only for
-          the speaker share headline: speakers of very low or low languages out of speakers of all measured languages,
+          the speaker share headline: speakers of extreme-low or low languages out of speakers of all measured languages,
           leaving out languages without an estimate. People who speak several languages count once for each, so it is
           not a share of people.
           Joshi et al. (2020), NLLB (2022) and Meta’s current parallel-data levels are shown as reference classes on

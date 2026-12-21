@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { pick } from "./helpers";
+import { fixtureData, pick } from "./helpers";
 
 test("language profile shows level, speakers caveat, evidence gaps and candidates", async ({ page }) => {
   await page.goto("#/language/viet1252");
@@ -41,4 +41,15 @@ test("a failed detail request offers a retry that recovers", async ({ page }) =>
 test("English's word count is attributed to BYOL", async ({ page }) => {
   await page.goto("#/language/stan1293");
   await expect(page.getByText(/words of web text \(BYOL, from FineWeb\)/)).toBeVisible();
+});
+
+test("the languages page filters by family and level, found by typing", async ({ page, request }) => {
+  const { languages } = await fixtureData(request);
+  const family = languages.find((l) => l.countries.includes("KHM"))!.family;
+  await page.goto("#/languages");
+  await pick(page, "Language family", family, family.slice(0, 4));
+  await expect.poll(() => new URLSearchParams(page.url().split("?")[1]).get("family")).toBe(family);
+  await pick(page, "Resource level", "Low");
+  const expected = languages.filter((l) => l.family === family && l.tier === "low").length;
+  await expect(page.getByRole("heading", { name: `${expected} language${expected === 1 ? "" : "s"}` })).toBeVisible();
 });

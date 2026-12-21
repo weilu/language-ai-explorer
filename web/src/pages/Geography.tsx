@@ -1,11 +1,10 @@
+import { Paper, Stack } from "@mantine/core";
 import { Link, useParams } from "react-router";
 
 import { DataTable } from "../components/DataTable";
-import { Figures } from "../components/Figures";
-import { ScatterChart } from "../components/ScatterChart";
-import { TierDistribution } from "../components/TierDistribution";
+import { Flow } from "../components/Flow";
+import { LevelKey, SpeakersRow } from "../components/Story";
 import { EMPTY_FILTERS, languageCsv, languageColumns } from "../components/columns";
-import { summarise } from "../data/aggregate";
 import { POPULATION_STATUS_TEXT, formatShare } from "../data/format";
 import { hasCensusShare } from "../data/population";
 import type { Bundle, Language, Population } from "../data/types";
@@ -49,7 +48,6 @@ function CensusPanel({ population }: { population: Population | null }) {
 function GeographyPage({ title, subtitle, languages, population }: {
   title: string; subtitle: string; languages: Language[]; population?: Population | null;
 }) {
-  const summary = summarise(languages);
   return (
     <>
       <nav aria-label="Breadcrumb" className="small"><Link to="/countries">Regions and countries</Link></nav>
@@ -57,17 +55,14 @@ function GeographyPage({ title, subtitle, languages, population }: {
         <h1 tabIndex={-1}>{title}</h1>
         <p>{subtitle}</p>
       </section>
-      <Figures summary={summary} population={population} />
+      <Paper component="section" aria-label="Languages by measurement and level" withBorder p="lg" radius="md">
+        <Stack gap="lg"><LevelKey /><Flow languages={languages} /></Stack>
+      </Paper>
       {population !== undefined && <CensusPanel population={population} />}
-      <p className="muted">
-        {summary.unknown.toLocaleString("en")} of {summary.total.toLocaleString("en")} associated languages have no
-        text-data measurement, so they can’t be placed on the chart.
-      </p>
       {languages.length > 0 && (
-        <div className="chart-row">
-          <ScatterChart languages={languages} />
-          <TierDistribution summary={summary} />
-        </div>
+        <>
+          <SpeakersRow languages={languages} />
+        </>
       )}
       <section className="panel" aria-labelledby="langs-title">
         <h2 id="langs-title">Languages</h2>

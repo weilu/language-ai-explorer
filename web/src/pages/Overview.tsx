@@ -1,4 +1,4 @@
-import { Button, Group, Tabs } from "@mantine/core";
+import { Button, Group, Paper, Stack, Tabs } from "@mantine/core";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -6,10 +6,10 @@ import { Link } from "react-router";
 import { DataTable } from "../components/DataTable";
 import { EmptyState } from "../components/EmptyState";
 import { FilterBar } from "../components/FilterBar";
-import { Figures } from "../components/Figures";
-import { ScatterChart } from "../components/ScatterChart";
+import { Flow } from "../components/Flow";
 import { EMPTY_FILTERS, languageCsv, languageColumns, shareCell } from "../components/columns";
-import { TierDistribution } from "../components/TierDistribution";
+import { LevelKey, SpeakersRow, WhyItMatters } from "../components/Story";
+import { useTransferExample } from "../components/useTransferExample";
 import { useUrlFilters } from "../components/useUrlFilters";
 import { summarise } from "../data/aggregate";
 import type { CsvColumn } from "../data/csv";
@@ -85,25 +85,33 @@ const geoCsv: CsvColumn<GeoRow>[] = [
 ];
 
 export function Overview({ bundle }: { bundle: Bundle }) {
-  const [filters, setFilters] = useUrlFilters();
+  const [urlFilters, setFilters] = useUrlFilters();
+  // Level and family links from other pages are ignored here; the story is about places.
+  const filters = useMemo(() => ({ region: urlFilters.region, country: urlFilters.country }), [urlFilters.region, urlFilters.country]);
   const [tab, setTab] = useState<Tab>("regions");
 
   const inView = useMemo(() => applyFilters(bundle, filters), [bundle, filters]);
-  const summary = summarise(inView);
   const { countries, regions } = useMemo(() => geoRows(bundle, inView), [bundle, inView]);
   const singleCountry = filters.country ? bundle.countries.find((c) => c.key === filters.country) : undefined;
+  const census = singleCountry?.population;
+  const transfer = useTransferExample(bundle, inView);
+  // BYOL's Malawi example only fits views that include Malawi; a country with a
+  // usable census gets its own figure instead.
+  const example = singleCountry
+    ? hasCensusShare(census) && (
+      <>In {singleCountry.name}, <strong>{census.status === "partial" && "at least "}{formatShare(census.share_low_or_very_low)}</strong> of
+        people with a stated language in the {census.census_year} census reported a low- or extreme-low-resource language
+        {census.status === "partial" && ` (only ${formatShare(census.coverage)} of them could be matched to a classified language)`}.</>
+    )
+    : (!filters.region || filters.region === "SSF") && (
+      <>In Malawi, English is an official language, yet <strong>fewer than 4%</strong> of people speak it; everyday life runs on
+        Chichewa.</>
+    );
 
   return (
     <>
-      <section className="page-intro">
-        <h1 tabIndex={-1}>Where language data for AI is scarce</h1>
-        <p>
-          Explore which languages have little digital text for building AI, who speaks them, and where related
-          languages might share technical approaches. Figures integrate published research data; they are not a ranking.
-        </p>
-      </section>
-      <FilterBar bundle={bundle} filters={filters} onChange={setFilters} />
-      <Figures summary={summary} population={singleCountry?.population} />
+      <h1 tabIndex={-1}>Where language data for AI is scarce</h1>
+      <FilterBar bundle={bundle} filters={filters} onChange={setFilters} placeOnly />
       {inView.length === 0 ? (
         <section className="panel">
           <EmptyState title={EMPTY_FILTERS.replace(".", "")}>
@@ -111,10 +119,13 @@ export function Overview({ bundle }: { bundle: Bundle }) {
           </EmptyState>
         </section>
       ) : (
-        <div className="chart-row">
-          <ScatterChart languages={inView} />
-          <TierDistribution summary={summary} />
-        </div>
+        <>
+          <Stack component="section" aria-label="Why this matters" gap="sm"><WhyItMatters example={example} transfer={transfer} /></Stack>
+          <Paper component="section" aria-label="Languages by measurement and level" withBorder p="lg" radius="md">
+            <Stack gap="lg"><LevelKey /><Flow languages={inView} /></Stack>
+          </Paper>
+          <SpeakersRow languages={inView} />
+        </>
       )}
       <section className="panel" aria-labelledby="tables-title">
         <Tabs value={tab} onChange={(t) => t && setTab(t as Tab)} keepMounted={false}>

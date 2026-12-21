@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { fixtureData } from "./helpers";
+import { fixtureData, living } from "./helpers";
 
 test("country page reports the census share with its year and coverage", async ({ page, request }) => {
   const { countries } = await fixtureData(request);
@@ -26,7 +26,7 @@ test("region page counts each language once", async ({ page, request }) => {
   const nac = regions.find((r: { key: string }) => r.key === "NAC");
   await page.goto("#/region/NAC");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("North America");
-  await expect(page.getByRole("group", { name: "Languages in view" })).toContainText(String(nac.languages_total));
+  await expect(living(page)).toContainText(String(nac.languages_total));
 });
 
 test("countries directory links to country pages", async ({ page }) => {

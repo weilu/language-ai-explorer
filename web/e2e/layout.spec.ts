@@ -18,3 +18,11 @@ test("the site title keeps its colour on hover", async ({ page }) => {
   await title.hover();
   await expect.poll(() => title.evaluate((el) => getComputedStyle(el).color)).toBe(before);
 });
+
+test("the opening text spans the page width", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("#/");
+  const intro = await page.getByRole("region", { name: "Why this matters" }).locator("p").first().boundingBox();
+  const filters = await page.getByRole("form", { name: "Filters" }).boundingBox();
+  expect(intro!.width).toBeGreaterThan(filters!.width * 0.95);
+});
