@@ -67,7 +67,8 @@ export function Flow({ languages }: { languages: Language[] }) {
     return { tier, languages: inTier.length, speakers: inTier.reduce((t, l) => t + l.speakers!, 0) };
   });
   const share = (n: number, whole: number) => formatShare(whole ? n / whole : 0);
-  const ink = (tier: Tier) => (tier === "low" || tier === "medium" ? "var(--ink)" : "white");
+  // Dark ink on all but the darkest tier: white on the extreme-low colour falls below 4.5:1.
+  const ink = (tier: Tier) => (tier === "high" ? "white" : "var(--ink)");
 
   const labelW = width < 600 ? 110 : 190;
   const x0 = labelW;
@@ -121,6 +122,12 @@ export function Flow({ languages }: { languages: Language[] }) {
         </svg>
       )}
       {measured.length === 0 && <Text c="dimmed">No languages in this selection have both a web-text count and a speaker estimate.</Text>}
+      {measured.length > 0 && (
+        <Text size="sm" c="dimmed" mt="xs">
+          Speaker estimates are BYOL’s global figures and count people once for each language they speak, so they are not
+          shares of population; for a region or country, each language’s worldwide estimate is used.
+        </Text>
+      )}
       <VisuallyHidden>
         <table aria-label="Languages by measurement and level">
           <thead><tr><th scope="col">Group</th><th scope="col">Languages</th><th scope="col">Share of speaker estimates</th></tr></thead>

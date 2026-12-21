@@ -2,7 +2,6 @@ import { Button, Table } from "@mantine/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { isMeasured } from "../data/aggregate";
 import { logRange } from "../data/chart";
 import { TIERS, TIER_LABEL, UNPLOTTED_TEXT, formatCount } from "../data/format";
 import type { Language, Tier, UnplottedReason } from "../data/types";
@@ -63,7 +62,7 @@ export function ScatterChart({ languages }: { languages: Language[] }) {
   const navigate = useNavigate();
   const [asTable, setAsTable] = useState(false);
   // Memoised so the plot (and its click handler) is rebuilt only when the data changes.
-  const plotted = useMemo(() => languages.filter(isMeasured), [languages]);
+  const plotted = useMemo(() => languages.filter((l) => l.plottable), [languages]);
   const notPlotted = useMemo(() => languages.filter((l) => !l.plottable), [languages]);
 
   useEffect(() => {

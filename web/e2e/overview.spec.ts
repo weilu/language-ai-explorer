@@ -7,7 +7,7 @@ import { fixtureData, inRegion, living, pick } from "./helpers";
 
 test("the flow splits languages by measurement, then level, then speaker estimates", async ({ page, request }) => {
   const { languages } = await fixtureData(request);
-  const measured = languages.filter((l) => l.plottable);
+  const measured = languages.filter((l) => l.words !== null && l.speakers !== null);
   const speakers = (ls: typeof languages) => ls.reduce((t, l) => t + (l.speakers ?? 0), 0);
   const extreme = measured.filter((l) => l.tier === "very_low");
   const pct = (part: number, whole: number) => `${Math.round((100 * part) / whole)}%`;
@@ -51,7 +51,7 @@ test("the opening example follows the selection", async ({ page }) => {
 
 test("the chart's caption contrasts speakers with web text", async ({ page, request }) => {
   const { languages } = await fixtureData(request);
-  const measured = languages.filter((l) => l.plottable);
+  const measured = languages.filter((l) => l.words !== null && l.speakers !== null);
   const scarce = measured.filter((l) => l.tier === "very_low").sort((a, b) => b.speakers! - a.speakers!)[0]!;
   const rich = measured.filter((l) => (l.tier === "medium" || l.tier === "high") && l.speakers! <= scarce.speakers! * 3)
     .sort((a, b) => a.speakers! - b.speakers!)[0]!;

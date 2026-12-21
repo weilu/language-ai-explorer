@@ -99,8 +99,9 @@ export function Overview({ bundle }: { bundle: Bundle }) {
   // usable census gets its own figure instead.
   const example = singleCountry
     ? hasCensusShare(census) && (
-      <>In {singleCountry.name}, <strong>{formatShare(census.share_low_or_very_low)}</strong> of people with a stated language in
-        the {census.census_year} census reported a low- or extreme-low-resource language.</>
+      <>In {singleCountry.name}, <strong>{census.status === "partial" && "at least "}{formatShare(census.share_low_or_very_low)}</strong> of
+        people with a stated language in the {census.census_year} census reported a low- or extreme-low-resource language
+        {census.status === "partial" && ` (only ${formatShare(census.coverage)} of them could be matched to a classified language)`}.</>
     )
     : (!filters.region || filters.region === "SSF") && (
       <>In Malawi, English is an official language, yet <strong>fewer than 4%</strong> of people speak it; everyday life runs on

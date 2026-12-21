@@ -10,8 +10,9 @@ export interface Summary {
   tierCounts: Record<Tier, number>;
 }
 
-// Measured means both a word count and a speaker estimate: the set the chart plots.
-export const isMeasured = (l: Language) => l.plottable && l.words !== null && l.speakers !== null;
+// Measured means both a word count and a speaker estimate, zero included; the
+// log-scale chart plots only the positive ones (`plottable`).
+export const isMeasured = (l: Language) => l.words !== null && l.speakers !== null;
 
 // Same rule as pipeline aggregate._summarise: the share's denominator is
 // languages with a measured tier, so "no measurement" never counts as low.
