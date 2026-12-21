@@ -144,8 +144,8 @@ export function Overview({ bundle }: { bundle: Bundle }) {
         {census.status === "partial" && ` (only ${formatShare(census.coverage)} of them could be matched to a classified language)`}.</>
     )
     : (!filters.region || filters.region === "SSF") && (
-      <>In Malawi, English is an official language, yet <strong>fewer than 4%</strong> of people speak it; everyday life runs on
-        Chichewa.</>
+      <>In Malawi, English is an official language, yet <strong>fewer than 4%</strong> of people speak it; Chichewa dominates
+        everyday communication.</>
     );
 
   return (
