@@ -150,7 +150,6 @@ resources:
           job_cluster_key: publish
           libraries:
             - whl: ../../pipeline/dist/*.whl
-            - pypi: { package: "rsconnect-python==1.28.2" }
           python_wheel_task:
             package_name: lae_pipeline
             entry_point: lae

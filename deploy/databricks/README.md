@@ -25,7 +25,7 @@ All paths sit under `/Volumes/<catalog>/<schema>/<volume>/language_ai_explorer/`
 
 ## Secrets
 
-The Posit Connect API key is read from the secret `{{secrets/<secret_scope>/<secret_key>}}` (defaults `connect` / `connect_api_key`). Only the `publish` job cluster sees it, as `CONNECT_API_KEY`. It never appears in the repo, in job parameters or in logs: `rsconnect` reads it from the environment.
+The Posit Connect API key is read from the secret `{{secrets/<secret_scope>/<secret_key>}}` (defaults `connect` / `connect_api_key`). Only the `publish` job cluster sees it, as `CONNECT_API_KEY`. It never appears in the repo, in job parameters or in logs: `lae publish-posit` reads it from the environment and sends it only in the request header to that host.
 
 ## Running
 
@@ -64,8 +64,9 @@ Alternatively, on compute that has Node, run `yarn install --frozen-lockfile && 
 
 ## Requirements and caveats
 
-- **Python dependencies:** the wheel's dependencies (pandas, pyarrow, numpy, requests, urielplus), plus `rsconnect-python` on the publish task, are installed from PyPI when the cluster starts. That needs PyPI access or a workspace PyPI mirror.
+- **Python dependencies:** the wheel's dependencies (pandas, pyarrow, numpy, requests, urielplus), are installed from PyPI when the cluster starts. That needs PyPI access or a workspace PyPI mirror.
 - **Compute:** job compute uses the `Job Compute` policy (Standard_E4ds_v5, Photon, 1–4 workers). The pipeline itself is single-node pandas; Spark is used only by `publish_uc`.
 - **Tested 2026-12-20 on MEGA (`dev` target):** `build`, `export`, `validate`, `site` and `publish_uc` succeeded on `Job Compute` clusters; the 16 Delta tables landed in `prd_mega.slangu252`.
-- **Not yet exercised:** the real Posit Connect deploy, which needs a Connect server, a content GUID and the stored key.
+- **Posit Connect publishing** goes through Connect's API: upload a bundle, activate it, then check the live `data/release.json`. It doesn't use `rsconnect`, which on datanalytics-int (a load balancer without sticky sessions) uploads but then hangs polling the activation task; the publisher treats task-lookup misses as pending and confirms through the content's active bundle. rsconnect also drops any file named `manifest.json`, which is why the data manifest is `release.json`.
+- **Not yet exercised from the job:** your account can't read the `connect` secret scope, so the key must be stored there (or the scope shared) before `publish_posit` can run.
 - **Known slowness:** `export` (~12 min) and `site` (~26 min) are dominated by writing and copying ~6,800 small per-language JSON files through the `/Volumes` mount. A follow-up could stage `dist/` on local disk and copy a single archive to the volume.

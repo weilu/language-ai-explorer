@@ -173,7 +173,7 @@ Package `lae_pipeline` (Python 3.11, uv-managed), CLI `lae`:
 3. `lae export` — from one validated release, write the publication bundle; enforce `redistributable` and schema; write manifest with checksums.
 4. `lae web` — `npm ci && npm run build` with the bundle copied in; or, with `--prebuilt <dist.tar.gz>`, unpack a versioned prebuilt frontend and inject data (for Databricks compute without Node).
 5. `lae validate` — schema checks on bundle, manifest checksums, fixture-mode guard, licence guard; fails closed.
-6. `lae publish` — `rsconnect deploy html` (or Connect API) to a configured content GUID; `--dry-run` default locally; archives the bundle under `releases/<release_id>/`; post-deploy check fetches `manifest.json` from the content URL and compares release_id.
+6. `lae publish-posit` — Connect API (upload bundle, activate, poll the task tolerating load-balancer lookup misses) to a configured content GUID; dry run by default; post-deploy check fetches `data/release.json` from the content URL and compares release_id. (Revised 2026-12-22: `rsconnect deploy html` hung on datanalytics-int and drops files named `manifest.json`.)
 
 Validation (fail closed): required columns and types per source; row-count floors per source (e.g. Glottolog languages > 8,000); duplicate keys; tier recomputation check; no non-redistributable source in bundle; manifest checksums.
 
@@ -209,7 +209,7 @@ Favour end-to-end and integration tests; no tests of configuration or constants.
 ## 9. Deployment
 
 - `databricks/databricks.yml` — Asset Bundle with one job, tasks `fetch → build → export → web → validate → publish`, parameters for catalog, schema, volume path, Connect server URL, content GUID, secret scope. Writes Delta via `spark.createDataFrame` when `--catalog` is given.
-- `scripts/publish` uses `rsconnect deploy html --server $CONNECT_SERVER --api-key $CONNECT_API_KEY --app-id $CONNECT_CONTENT_GUID dist/`. Last known-good stays live if deploy fails.
+- Publishing uses Connect's API with `CONNECT_API_KEY` from the environment and the content GUID fixed at deploy time. Last known-good stays live if activation fails.
 - README states plainly what was tested locally and what has not been exercised in MEGA/Posit.
 
 ## 10. Repository layout
