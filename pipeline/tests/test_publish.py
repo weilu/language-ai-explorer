@@ -192,6 +192,18 @@ def test_activation_that_never_finishes_times_out(site, tmp_path, monkeypatch):
 
 
 @responses.activate
+def test_live_check_waits_for_the_new_bundle_to_reach_every_server(site, tmp_path, monkeypatch):
+    # Seen from Databricks: the first fetch after activation hit a server without the new bundle.
+    responses.post(f"{API}/content/{GUID}/bundles", json={"id": "7"})
+    responses.post(f"{API}/content/{GUID}/deploy", json={"task_id": "t1"})
+    responses.get(f"{API}/tasks/t1", json={"finished": True, "code": 0, "error": ""})
+    responses.get(LIVE, status=404)
+    responses.get(LIVE, json={"release_id": "older"})
+    responses.get(LIVE, json={"release_id": "test"})
+    assert deploy(site, tmp_path, monkeypatch).live_release == "test"
+
+
+@responses.activate
 def test_deploy_verifies_live_release(site, tmp_path, monkeypatch):
     responses.post(f"{API}/content/{GUID}/bundles", json={"id": "7"})
     responses.post(f"{API}/content/{GUID}/deploy", json={"task_id": "t1"})

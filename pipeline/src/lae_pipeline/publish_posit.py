@@ -54,6 +54,9 @@ def _bundle(site: Path) -> tuple[bytes, int]:
 # Allows for clock skew between this machine and Connect when matching a bundle to its upload.
 CLOCK_SKEW = timedelta(minutes=10)
 LOOKUP_ATTEMPTS = 4
+# Right after activation some servers behind the load balancer still serve the
+# previous bundle (or none), so the live check retries before failing.
+VERIFY_ATTEMPTS = 24
 
 
 def _list_bundles(session: requests.Session, api: str, guid: str, *, timeout_s: float, poll_s: float, sleep) -> list[dict]:
@@ -137,9 +140,21 @@ def publish(site: Path, *, server: str, content_guid: str, api_key: str | None, 
         bundle_id = _upload(session, api, content_guid, archive, timeout_s=timeout_s, poll_s=poll_s, sleep=sleep)
         _activate(session, api, content_guid, bundle_id, timeout_s=timeout_s, task_timeout_s=task_timeout_s,
                   poll_s=poll_s, sleep=sleep)
-        response = session.get(f"{server.rstrip('/')}/content/{content_guid}/data/release.json", timeout=timeout_s)
-        response.raise_for_status()
-    live = response.json().get("release_id")
-    if live != manifest["release_id"]:
-        raise PublishVerificationError(f"Connect serves release {live!r}, expected {manifest['release_id']!r}")
+        live = _live_release(session, f"{server.rstrip('/')}/content/{content_guid}/data/release.json",
+                             manifest["release_id"], timeout_s=timeout_s, poll_s=poll_s, sleep=sleep)
     return PublishResult(True, bundle_id, live)
+
+
+def _live_release(session: requests.Session, url: str, expected: str, *, timeout_s: float, poll_s: float, sleep) -> str:
+    seen: str | None = None
+    for attempt in range(VERIFY_ATTEMPTS):
+        response = session.get(url, timeout=timeout_s)
+        if response.ok:
+            seen = response.json().get("release_id")
+            if seen == expected:
+                return seen
+        elif response.status_code != 404:
+            response.raise_for_status()
+        if attempt < VERIFY_ATTEMPTS - 1:
+            sleep(poll_s)
+    raise PublishVerificationError(f"Connect serves release {seen!r}, expected {expected!r}")
