@@ -30,7 +30,7 @@ variables:
     default: ""
   secret_scope:
     description: Databricks secret scope holding the Posit Connect API key
-    default: connect
+    default: language-ai
   secret_key:
     description: Key of the Posit Connect API key within the scope
     default: connect_api_key
