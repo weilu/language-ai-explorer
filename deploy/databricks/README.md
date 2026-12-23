@@ -25,7 +25,7 @@ All paths sit under `/Volumes/<catalog>/<schema>/<volume>/language_ai_explorer/`
 
 ## Secrets
 
-The Posit Connect API key is read from the secret `{{secrets/<secret_scope>/<secret_key>}}` (defaults `connect` / `connect_api_key`). Only the `publish` job cluster sees it, as `CONNECT_API_KEY`. It never appears in the repo, in job parameters or in logs: `lae publish-posit` reads it from the environment and sends it only in the request header to that host.
+The Posit Connect API key is read from the secret `{{secrets/<secret_scope>/<secret_key>}}` (defaults `language-ai` / `connect_api_key`; create the scope with `databricks secrets create-scope language-ai` and store the key with `databricks secrets put-secret language-ai connect_api_key`, which prompts for it). Only the `publish` job cluster sees it, as `CONNECT_API_KEY`. It never appears in the repo, in job parameters or in logs: `lae publish-posit` reads it from the environment and sends it only in the request header to that host.
 
 ## Running
 
